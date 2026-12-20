@@ -1,0 +1,4185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>명제 드라이브 (Proposition Drive)</title>
+  <style>
+    :root {
+      --bg-deep: #070c18;
+      --bg-panel: #0f172a;
+      --bg-card: #162032;
+      --border: #243247;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --cyan: #22d3ee;
+      --green: #4ade80;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, select, textarea { user-select: text; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070c18; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* ==================== 상단 헤더 ==================== */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: #f8fafc; }
+
+    .seg-btn.m-normal { background: #0891b2; color: #fff; box-shadow: 0 0 10px rgba(8, 145, 178, 0.5); }
+    .seg-btn.m-ta     { background: #f59e0b; color: #020617; box-shadow: 0 0 10px rgba(245, 158, 11, 0.5); }
+    .seg-btn.m-diff   { background: #a855f7; color: #fff; box-shadow: 0 0 10px rgba(168, 85, 247, 0.5); }
+    .seg-btn.m-rank   { background: linear-gradient(135deg, #facc15, #f97316); color: #020617; box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+    .seg-btn.d-easy   { background: #16a34a; color: #fff; }
+    .seg-btn.d-normal { background: #eab308; color: #020617; }
+    .seg-btn.d-hard   { background: #dc2626; color: #fff; }
+
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 11px;
+      flex-wrap: wrap;
+    }
+    .hud-box { text-align: center; min-width: 48px; }
+    .hud-lbl { font-size: 9px; color: #94a3b8; font-weight: 700; }
+    .hud-val { font-size: 13.5px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.25; }
+    .hud-sep { width: 1px; height: 22px; background: #1e293b; }
+
+    #hudScore { color: var(--green); display: inline-block; transition: transform 0.14s, color 0.14s; }
+    .flash-gain { color: #4ade80 !important; text-shadow: 0 0 14px rgba(74, 222, 128, 0.95); transform: scale(1.22); }
+    .flash-loss { color: #f87171 !important; text-shadow: 0 0 14px rgba(248, 113, 113, 0.95); transform: scale(1.22); }
+    .speed-turbo { color: #fde047 !important; text-shadow: 0 0 10px rgba(250, 204, 21, 0.9); }
+    .timer-urgent { color: #f87171 !important; animation: pulseUrgent 0.55s infinite alternate; }
+    @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+    .clk-day   { color: #fde047; text-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
+    .clk-dusk  { color: #fb923c; text-shadow: 0 0 8px rgba(251, 146, 60, 0.55); }
+    .clk-night { color: #a5b4fc; text-shadow: 0 0 10px rgba(129, 140, 248, 0.85); }
+
+    .hdr-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .hdr-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .hdr-btn:hover { background: #334155; border-color: var(--cyan); }
+    .hdr-start { background: linear-gradient(135deg, #06b6d4, #2563eb); border-color: #67e8f9; color: #020617; }
+    .hdr-stop  { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: #fca5a5; color: #fff; }
+    .hdr-pause { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fde68a; color: #020617; }
+    .hdr-rank  { color: #fbbf24; }
+    .hdr-prac  { color: #67e8f9; }
+
+    /* ==================== 메인 워크스페이스 ==================== */
+    .main {
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stage-col {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .canvas-wrap {
+      flex: 1 1 auto;
+      position: relative;
+      min-width: 300px;
+      min-height: 280px;
+      background: #070d1a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* 캔버스 좌상단 배지 */
+    .overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .mini-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      font-size: 11px;
+      font-weight: 800;
+      color: #e2e8f0;
+      width: fit-content;
+      transition: all 0.25s ease;
+    }
+    .b-cyan   { color: #67e8f9; border-color: rgba(34, 211, 238, 0.55); }
+    .b-amber  { color: #fde047; border-color: rgba(250, 204, 21, 0.6); }
+    .b-green  { color: #86efac; border-color: rgba(74, 222, 128, 0.6); }
+    .b-red    { color: #fca5a5; border-color: rgba(248, 113, 113, 0.78); background: rgba(127, 29, 29, 0.68); }
+    .b-turbo  { color: #fde047; border-color: #facc15; background: rgba(120, 53, 15, 0.86); }
+    .b-slip   { color: #bae6fd; border-color: #38bdf8; background: rgba(12, 74, 110, 0.9); box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+    .b-repair { color: #fef08a; border-color: #f59e0b; background: rgba(120, 53, 15, 0.9); animation: repairPulse 0.9s infinite alternate; }
+
+    /* 낮/해질녘/밤 고대비 날씨 배지 */
+    .b-weather-day {
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.96), rgba(224, 242, 254, 0.96));
+      color: #78350f;
+      border-color: #f59e0b;
+      box-shadow: 0 2px 12px rgba(251, 191, 36, 0.45);
+    }
+    .b-weather-dusk {
+      background: linear-gradient(135deg, rgba(154, 52, 18, 0.94), rgba(107, 33, 168, 0.92));
+      color: #ffedd5;
+      border-color: #fb923c;
+      box-shadow: 0 2px 12px rgba(251, 146, 60, 0.5);
+    }
+    .b-weather-night {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 27, 75, 0.96));
+      color: #e0e7ff;
+      border-color: #818cf8;
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.65);
+    }
+
+    /* 캔버스 상단 중앙 토스트 */
+    .overlay-tc {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 11;
+      max-width: 68%;
+    }
+    .toast {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #334155;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+    .toast-ok   { border-color: #4ade80; color: #86efac; }
+    .toast-warn { border-color: #f87171; color: #fca5a5; }
+    .toast-info { border-color: #22d3ee; color: #67e8f9; }
+
+    /* 우상단 점수 피드 */
+    .score-feed {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 10;
+      max-width: 245px;
+    }
+    @keyframes feedIn {
+      from { opacity: 0; transform: translateX(18px) scale(0.92); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .feed-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48);
+      animation: feedIn 0.18s ease-out forwards;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .feed-gain { background: rgba(6, 78, 59, 0.94); border: 1px solid #4ade80; color: #86efac; }
+    .feed-loss { background: rgba(127, 29, 29, 0.95); border: 1px solid #f87171; color: #fecaca; }
+    .feed-fade { opacity: 0; transform: translateY(-6px); }
+
+    /* 3-2-1-출발! 카운트다운 */
+    .cd-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(2, 6, 23, 0.32) 0%, rgba(2, 6, 23, 0.72) 100%);
+      z-index: 18;
+      pointer-events: none;
+    }
+    .cd-ring-wrap {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cd-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .cd-text { font-size: 86px; font-weight: 900; line-height: 1; }
+    .cd-text.go { font-size: 48px; }
+    @keyframes cdPop {
+      0%   { transform: scale(1.65); opacity: 0.15; }
+      38%  { transform: scale(0.93); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .cd-pop { animation: cdPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .cd-hint {
+      margin-top: 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 12px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    /* 24시간 타임라인 바 */
+    .clock-bar-wrap {
+      flex: 0 0 auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .clock-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+    #clockBar {
+      position: relative;
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      background: linear-gradient(
+        90deg,
+        #0b102c 0%,
+        #1e1b4b 19%,
+        #f59e0b 21%,
+        #fde047 26%,
+        #38bdf8 50%,
+        #7dd3fc 72%,
+        #fb923c 80%,
+        #ea580c 87%,
+        #312e81 91.5%,
+        #0b102c 92%,
+        #0b102c 100%
+      );
+    }
+    #clockBarMarker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 4px;
+      background: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px #020617, 0 0 8px #ffffff;
+      transform: translateX(-50%);
+      left: 50%;
+    }
+
+    /* 하단 조작 바 */
+    .key-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .key-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.12s ease;
+    }
+    .key-btn:hover { border-color: var(--cyan); background: #26354d; }
+    .key-btn.on-light { background: rgba(250, 204, 21, 0.25); border-color: #facc15; color: #fef08a; box-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
+    .key-btn.broken-light { background: rgba(127, 29, 29, 0.72); border-color: #ef4444; color: #fecaca; box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
+    .key-btn.on-wiper { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; color: #e0f2fe; box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
+    .key-btn.on-horn  { background: rgba(244, 114, 182, 0.28); border-color: #f472b6; color: #fce7f3; }
+    .key-btn.on-boost { background: rgba(251, 146, 60, 0.28); border-color: #fb923c; color: #ffedd5; }
+    .key-btn.repair-idle { opacity: 0.55; }
+    @keyframes repairPulse {
+      from { box-shadow: 0 0 4px rgba(251, 191, 36, 0.45); }
+      to   { box-shadow: 0 0 14px rgba(251, 191, 36, 0.95); }
+    }
+    .key-btn.repair-ready {
+      opacity: 1;
+      background: rgba(245, 158, 11, 0.28);
+      border-color: #fbbf24;
+      color: #fef08a;
+      animation: repairPulse 0.85s infinite alternate;
+    }
+    .key-btn.on-repair {
+      opacity: 1;
+      background: rgba(34, 197, 94, 0.28);
+      border-color: #4ade80;
+      color: #bbf7d0;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
+    }
+
+    /* ==================== 우측 패널 ==================== */
+    .side-panel {
+      flex: 0 0 348px;
+      width: 348px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      min-height: 0;
+      transition: width 0.2s ease, flex-basis 0.2s ease, padding 0.2s ease, opacity 0.16s ease;
+    }
+    .side-panel.collapsed {
+      flex-basis: 0;
+      width: 0;
+      padding: 0;
+      border-left: none;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 900; color: #f8fafc; }
+
+    .mini-btn {
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--cyan); color: #fff; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .s-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #64748b;
+      border: 1px solid #243247;
+    }
+    .s-pill.on-p   { background: rgba(248, 113, 113, 0.22); border-color: #f87171; color: #fecaca; }
+    .s-pill.on-q   { background: rgba(74, 222, 128, 0.22); border-color: #4ade80; color: #bbf7d0; }
+    .s-pill.on-neg { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #bae6fd; }
+    .s-pill.on-err { background: rgba(127, 29, 29, 0.72); border-color: #ef4444; color: #fecaca; }
+
+    .iff-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .iff-chip {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      color: #c7d2fe;
+    }
+    .iff-chip.iff-ok   { background: rgba(22, 163, 74, 0.22); border-color: #4ade80; color: #86efac; }
+    .iff-chip.iff-warn { background: rgba(234, 88, 12, 0.25); border-color: #fb923c; color: #fed7aa; }
+
+    /* 상황 테스트 표 */
+    .test-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    .test-table th {
+      text-align: left;
+      padding: 5px 4px;
+      color: #94a3b8;
+      font-weight: 800;
+      border-bottom: 1px solid #334155;
+      font-size: 10px;
+    }
+    .test-table td {
+      padding: 4.5px 4px;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.65);
+      vertical-align: middle;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .test-table tr:last-child td { border-bottom: none; }
+    .trig-btn {
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      background: rgba(8, 145, 178, 0.2);
+      color: #67e8f9;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      width: 100%;
+      transition: all 0.14s ease;
+    }
+    .trig-btn:hover { background: rgba(34, 211, 238, 0.35); color: #fff; }
+    .trig-btn.done { background: rgba(22, 163, 74, 0.32); border-color: #4ade80; color: #86efac; }
+
+    /* 벤 다이어그램 & 집합 요약 */
+    .venn-row { display: flex; align-items: center; gap: 8px; }
+    .venn-stats { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .v-stat { background: #0b1220; border: 1px solid #1e293b; border-radius: 7px; padding: 4px 6px; text-align: center; }
+    .v-stat .k { font-size: 9px; color: #94a3b8; font-weight: 700; }
+    .v-stat .v { font-size: 12.5px; font-weight: 900; }
+    .venn-cap { font-size: 10px; font-weight: 800; color: #94a3b8; text-align: center; padding-top: 2px; }
+
+    /* 명제 추가 폼 & 카드 */
+    .prop-form { display: flex; flex-direction: column; gap: 5px; }
+    .prop-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+    .sel {
+      background: #020617;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 6px;
+      padding: 4px 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      outline: none;
+    }
+    .add-prop-btn {
+      border: none;
+      background: var(--cyan);
+      color: #020617;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 5px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .prop-list { display: flex; flex-direction: column; gap: 5px; }
+    .prop-card { background: #0b1220; border: 1px solid #243247; border-radius: 8px; padding: 6px 8px; }
+    .prop-card.disabled { opacity: 0.45; }
+    .prop-card.st-ok    { border-color: #4ade80; background: rgba(6, 78, 59, 0.25); }
+    .prop-card.st-fail  { border-color: #f87171; background: rgba(127, 29, 29, 0.34); }
+    .prop-card.st-grace { border-color: #fbbf24; background: rgba(120, 53, 15, 0.28); }
+    .p-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+    .p-title { font-size: 11.5px; font-weight: 800; line-height: 1.25; }
+    .p-meta { font-size: 9.5px; color: #94a3b8; margin-top: 2px; font-weight: 700; }
+    .p-bot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(51, 65, 85, 0.5); font-size: 9.5px; color: #94a3b8; }
+    .t-tag { font-size: 9.5px; font-weight: 900; padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+    .t-wait  { background: #1e293b; color: #94a3b8; }
+    .t-grace { background: rgba(251, 191, 36, 0.25); color: #fde047; }
+    .t-true  { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+    .t-false { background: rgba(239, 68, 68, 0.32); color: #fca5a5; }
+    .grace-track { height: 4px; border-radius: 999px; background: #1e293b; overflow: hidden; margin-top: 4px; }
+    .grace-fill  { height: 100%; background: linear-gradient(90deg, #fbbf24, #ef4444); transition: width 0.08s linear; }
+
+    .floating-tab {
+      position: fixed;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      border: none;
+      background: var(--cyan);
+      color: #020617;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 12px 7px;
+      border-radius: 10px 0 0 10px;
+      cursor: pointer;
+      writing-mode: vertical-rl;
+      box-shadow: -4px 0 14px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ==================== 모달 ==================== */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #carSelectModal { z-index: 45; }
+    #pauseModal     { z-index: 50; }
+    #resultModal    { z-index: 60; }
+    #rankModal      { z-index: 70; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-panel);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.72);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    /* 차량 선택 그리드 */
+    .car-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    @media (max-width: 520px) { .car-grid { grid-template-columns: repeat(3, 1fr); } }
+    .car-card {
+      position: relative;
+      background: #0b1220;
+      border: 2px solid #243247;
+      border-radius: 12px;
+      padding: 10px 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .car-card:hover { border-color: #64748b; }
+    .car-card.selected {
+      border-color: #22d3ee;
+      background: #16243a;
+      transform: scale(1.06);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.42);
+    }
+    .car-sel-tag {
+      display: none;
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #06b6d4;
+      color: #020617;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .car-card.selected .car-sel-tag { display: block; }
+    .car-card-name { font-size: 10.5px; font-weight: 800; color: #e2e8f0; margin-top: 5px; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+    .stat-box { background: #020617; border: 1px solid #1e293b; border-radius: 9px; padding: 8px 4px; text-align: center; }
+    .stat-box .k { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+    .stat-box .v { font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+    /* 골드 랭킹 등록 카드 */
+    .rank-save-card {
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.42), rgba(15, 23, 42, 0.96));
+      border: 1.5px solid #facc15;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.16);
+    }
+    .rank-save-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #fde047;
+      margin-bottom: 8px;
+    }
+    .tab-row { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; }
+    .tab-btn {
+      border: 1px solid #334155;
+      background: #0b1220;
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #0891b2; border-color: #67e8f9; color: #fff; }
+
+    .vlog-box {
+      background: #020617;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .vlog-item { font-size: 11px; color: #e2e8f0; padding: 3px 0; border-bottom: 1px dashed rgba(51, 65, 85, 0.55); }
+    .vlog-item:last-child { border-bottom: none; }
+
+    .m-btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .m-primary { background: linear-gradient(90deg, #06b6d4, #2563eb); color: #020617; }
+    .m-green   { background: linear-gradient(90deg, #22c55e, #16a34a); color: #020617; }
+    .m-amber   { background: #f59e0b; color: #020617; }
+    .m-danger  { background: #b91c1c; color: #fff; }
+    .m-sec     { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+
+    .txt-in {
+      flex: 1 1 auto;
+      background: #020617;
+      border: 1px solid #fbbf24;
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+    }
+    .rank-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; margin-top: 6px; }
+    .rank-row { display: flex; align-items: center; justify-content: space-between; background: #020617; border: 1px solid #1e293b; border-radius: 9px; padding: 7px 10px; }
+    .rank-row.mine { border-color: #facc15; background: rgba(120, 53, 15, 0.35); }
+    .r-tag      { font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 5px; background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
+    .r-tag-ta   { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .r-tag-diff { background: rgba(168, 85, 247, 0.24); color: #d8b4fe; }
+    .r-tag-rank { background: rgba(250, 204, 21, 0.26); color: #fef08a; }
+
+    .err-toast {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(127, 29, 29, 0.96);
+      border: 1px solid #f87171;
+      color: #fecaca;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 8px;
+      z-index: 99;
+      max-width: 90vw;
+      word-break: break-all;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .main { flex-direction: column; overflow-y: auto; }
+      .stage-col { flex: 0 0 60vh; min-height: 380px; }
+      .side-panel { width: 100%; flex: 0 0 auto; border-left: none; border-top: 1px solid var(--border); overflow-y: visible; }
+      .side-panel.collapsed { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ==================== 상단 헤더 ==================== -->
+    <header class="header">
+      <div class="brand-group">
+        <div class="brand">🚗 명제 드라이브 (Proposition Drive)</div>
+        <div class="btn-group" role="group" aria-label="게임 모드">
+          <button id="modeNormalBtn" type="button" class="seg-btn m-normal">♾️ 일반 모드</button>
+          <button id="modeTimeAttackBtn" type="button" class="seg-btn">⏱️ 1분 타임어택</button>
+          <button id="modeDiffBtn" type="button" class="seg-btn">🎯 난이도 모드</button>
+          <button id="modeRankBtn" type="button" class="seg-btn">🏆 랭킹 모드</button>
+        </div>
+        <div id="diffGroup" class="btn-group hidden" role="group" aria-label="난이도 선택">
+          <button id="diffEasyBtn" type="button" class="seg-btn">🟢 이지 (1개)</button>
+          <button id="diffNormalBtn" type="button" class="seg-btn d-normal">🟡 노말 (1~2개)</button>
+          <button id="diffHardBtn" type="button" class="seg-btn">🔴 하드 (2~4개)</button>
+        </div>
+      </div>
+
+      <div class="hud-strip">
+        <div class="hud-box">
+          <div class="hud-lbl">점수</div>
+          <div id="hudScore" class="hud-val">100</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-box" style="min-width:68px;">
+          <div class="hud-lbl">속도</div>
+          <div id="hudSpeed" class="hud-val" style="color:#22d3ee;">0 <span style="font-size:10px;">km/h</span></div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-box" style="min-width:74px;">
+          <div class="hud-lbl">시각</div>
+          <div id="hudClock" class="hud-val clk-day">12:00 낮</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-box" style="min-width:56px;">
+          <div id="hudTimerLbl" class="hud-lbl">경과시간</div>
+          <div id="hudTimer" class="hud-val" style="color:#fbbf24;">00:00</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-box" style="min-width:52px;">
+          <div class="hud-lbl">준수율</div>
+          <div id="hudRate" class="hud-val" style="color:#67e8f9;">100%</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-box" style="min-width:54px;">
+          <div class="hud-lbl">손상도</div>
+          <div id="hudDamage" class="hud-val" style="color:#4ade80;">Lv.0</div>
+        </div>
+      </div>
+
+      <div class="hdr-actions">
+        <button id="openRankBtn" type="button" class="hdr-btn hdr-rank">🏆 랭킹</button>
+        <button id="soundBtn" type="button" class="hdr-btn">🔊 사운드</button>
+        <button id="startStopBtn" type="button" class="hdr-btn hdr-start">공식 주행 시작 (Enter)</button>
+        <button id="practiceBtn" type="button" class="hdr-btn hdr-prac">연습모드 복귀 (Esc)</button>
+      </div>
+    </header>
+
+    <!-- ==================== 메인 워크스페이스 ==================== -->
+    <main class="main">
+      <section class="stage-col">
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="gameCanvas"></canvas>
+
+          <div class="overlay-tl">
+            <div id="badgeMode" class="mini-badge b-cyan">🧪 연습 모드</div>
+            <div id="badgeActive" class="mini-badge b-cyan hidden">⚡ 동시 명제 0개 활성</div>
+            <div id="badgeWeather" class="mini-badge b-weather-day">☀️ 낮 12:00</div>
+            <div id="badgeSlip" class="mini-badge b-slip hidden">💧 노면 미끄러움 · 감속 주의</div>
+            <div id="badgeDamage" class="mini-badge b-green hidden">⚠️ 차체 손상 Lv.0 · [U] 수리</div>
+            <div id="badgeTurbo" class="mini-badge b-turbo hidden">🔥 BOOST 115</div>
+          </div>
+
+          <div class="overlay-tc">
+            <div id="toastBanner" class="toast hidden"></div>
+          </div>
+
+          <div id="scoreFeed" class="score-feed"></div>
+
+          <div id="cdOverlay" class="cd-overlay hidden">
+            <div class="cd-ring-wrap">
+              <svg class="cd-svg" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8"></circle>
+                <circle id="cdRing" cx="60" cy="60" r="52" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"></circle>
+              </svg>
+              <div id="cdText" class="cd-text">3</div>
+            </div>
+            <div class="cd-hint">Esc: 연습 모드 취소</div>
+          </div>
+        </div>
+
+        <!-- 24시간 타임라인 바 -->
+        <div class="clock-bar-wrap">
+          <div class="clock-bar-labels">
+            <span>🌙 00:00 밤</span>
+            <span>🌅 05:00 새벽</span>
+            <span>☀️ 12:00 낮</span>
+            <span>🌇 19:00 해질녘</span>
+            <span>🌙 22:00 밤</span>
+            <span>24:00</span>
+          </div>
+          <div id="clockBar"><div id="clockBarMarker"></div></div>
+        </div>
+
+        <!-- 하단 조작 바 -->
+        <div class="key-bar">
+          <button id="kbAccel" type="button" class="key-btn">W/↑ 가속</button>
+          <button id="kbBrake" type="button" class="key-btn">S/↓/Space 감속</button>
+          <button id="kbLeft" type="button" class="key-btn">A 좌</button>
+          <button id="kbRight" type="button" class="key-btn">D 우</button>
+          <button id="kbBoost" type="button" class="key-btn">Shift 부스트</button>
+          <button id="kbLight" type="button" class="key-btn">Q 라이트</button>
+          <button id="kbHorn" type="button" class="key-btn">R 경적</button>
+          <button id="kbWiper" type="button" class="key-btn">E 와이퍼</button>
+          <button id="kbRepair" type="button" class="key-btn repair-idle">U 수리 (3초)</button>
+          <button id="kbPanel" type="button" class="key-btn">F 명제 접기</button>
+        </div>
+      </section>
+
+      <!-- ==================== 우측 패널 ==================== -->
+      <aside id="sidePanel" class="side-panel">
+        <!-- 패널 헤더 & 센서 필 -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">📡 실시간 조건(p) / 행동(q)</span>
+            <button id="collapseBtn" type="button" class="mini-btn">📋 [F] 명제 접기</button>
+          </div>
+          <div class="pill-row">
+            <span id="spRed" class="s-pill">빨간불</span>
+            <span id="spObs" class="s-pill">장애물</span>
+            <span id="spNight" class="s-pill">밤</span>
+            <span id="spNotNight" class="s-pill">~밤</span>
+            <span id="spRain" class="s-pill">비</span>
+            <span id="spNotRain" class="s-pill">~비</span>
+            <span id="spPed" class="s-pill">보행자</span>
+            <span style="color:#475569;">|</span>
+            <span id="sqStop" class="s-pill">정지</span>
+            <span id="sqHorn" class="s-pill">경적(R)</span>
+            <span id="sqLight" class="s-pill">라이트(Q)</span>
+            <span id="sqWiper" class="s-pill">와이퍼(E)</span>
+          </div>
+          <div class="iff-row">
+            <span id="iffLight" class="iff-chip">밤 ↔ 라이트</span>
+            <span id="iffWiper" class="iff-chip">비 ↔ 와이퍼</span>
+          </div>
+        </div>
+
+        <!-- 활성 명제 목록 & 추가 폼 -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">📐 활성 명제 (p → q)</span>
+          </div>
+          <form id="propForm" class="prop-form">
+            <div class="prop-row">
+              <select id="condSel" class="sel" aria-label="조건 p">
+                <option value="red">🚦 빨간불이면</option>
+                <option value="obstacle">🚧 장애물이면</option>
+                <option value="night">🌙 밤이면</option>
+                <option value="notNight">☀️ 밤이 아니면 (~밤)</option>
+                <option value="rain">🌧️ 비가 오면</option>
+                <option value="notRain">🌤️ 비가 안 오면 (~비)</option>
+                <option value="pedestrian">🚶 보행자가 있으면</option>
+              </select>
+              <span style="color:#22d3ee;font-weight:900;font-size:11px;">→</span>
+              <select id="actSel" class="sel" aria-label="결론 q">
+                <option value="stop">🛑 정지</option>
+                <option value="horn">📢 경적 (R)</option>
+                <option value="light">💡 라이트 켜기 (Q)</option>
+                <option value="lightOff">🌑 라이트 끄기 (~Q)</option>
+                <option value="wiper">🧹 와이퍼 켜기 (E)</option>
+                <option value="wiperOff">✨ 와이퍼 끄기 (~E)</option>
+              </select>
+            </div>
+            <button type="submit" class="add-prop-btn">+ 사용자 명제 추가</button>
+          </form>
+          <div id="propList" class="prop-list"></div>
+        </div>
+
+        <!-- 실시간 진리집합 SVG 벤 다이어그램 -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">📊 실시간 진리집합 (P, Q)</span>
+          </div>
+          <div class="venn-row">
+            <svg viewBox="0 0 132 76" width="124" height="72" style="flex:0 0 auto;background:#070d1a;border:1px solid #1e293b;border-radius:8px;">
+              <text x="6" y="13" fill="#64748b" font-size="9" font-weight="800">U</text>
+              <clipPath id="clipP"><circle cx="48" cy="40" r="24" /></clipPath>
+              <circle cx="48" cy="40" r="24" fill="rgba(248,113,113,0.34)" stroke="#f87171" stroke-width="1.5" />
+              <circle cx="80" cy="40" r="24" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1.5" />
+              <circle cx="80" cy="40" r="24" fill="rgba(74,222,128,0.5)" clip-path="url(#clipP)" />
+              <text x="35" y="43" fill="#fecaca" font-size="8.5" font-weight="900">P-Q</text>
+              <text x="58" y="43" fill="#bbf7d0" font-size="8.5" font-weight="900">P∩Q</text>
+              <text x="89" y="43" fill="#67e8f9" font-size="9" font-weight="900">Q</text>
+            </svg>
+            <div class="venn-stats">
+              <div class="v-stat"><div class="k">|P|</div><div id="statNP" class="v" style="color:#e2e8f0;">0</div></div>
+              <div class="v-stat"><div class="k">준수율</div><div id="statRate" class="v" style="color:#22d3ee;">100%</div></div>
+              <div class="v-stat"><div class="k">|P∩Q| 참</div><div id="statPass" class="v" style="color:#4ade80;">0</div></div>
+              <div class="v-stat"><div class="k">|P-Q| 반례</div><div id="statFail" class="v" style="color:#f87171;">0</div></div>
+            </div>
+          </div>
+          <div class="venn-cap">반례(거짓) = P - Q = { p ∧ ~q }</div>
+        </div>
+
+        <!-- 🧪 상황 테스트 표 -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">🧪 상황 테스트 표</span>
+            <button id="resetRoadBtn" type="button" class="mini-btn">🔄 초기화</button>
+          </div>
+          <table class="test-table">
+            <thead>
+              <tr>
+                <th>상황</th>
+                <th>명제 (p → q)</th>
+                <th style="width:74px;text-align:center;">실행</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>☀️ 낮 전환 (12:00)</td>
+                <td>~밤 → 라이트 끄기(5s)</td>
+                <td><button type="button" class="trig-btn" data-trig="day">실행</button></td>
+              </tr>
+              <tr>
+                <td>🌅 해질녘 (19:00)</td>
+                <td>노을 감속 주의</td>
+                <td><button type="button" class="trig-btn" data-trig="dusk">실행</button></td>
+              </tr>
+              <tr>
+                <td>🌙 밤 전환 (&lt;10초 랜덤)</td>
+                <td>밤 → [Q] 라이트</td>
+                <td><button type="button" class="trig-btn" data-trig="night">실행</button></td>
+              </tr>
+              <tr>
+                <td>🌧️ 비 내림 (&lt;10초 랜덤)</td>
+                <td>비 → [E] 와이퍼 + 미끄럼</td>
+                <td><button type="button" class="trig-btn" data-trig="rain">실행</button></td>
+              </tr>
+              <tr>
+                <td>🌤️ 비 그침</td>
+                <td>~비 → 와이퍼 끄기(5s)</td>
+                <td><button type="button" class="trig-btn" data-trig="clearRain">실행</button></td>
+              </tr>
+              <tr>
+                <td>🚦 빨간불 생성</td>
+                <td>빨간불 → 정지(3.5s)</td>
+                <td><button type="button" class="trig-btn" data-trig="red">실행</button></td>
+              </tr>
+              <tr>
+                <td>🚶 보행자 횡단</td>
+                <td>보행자 → 정지</td>
+                <td><button type="button" class="trig-btn" data-trig="ped">실행</button></td>
+              </tr>
+              <tr>
+                <td>🚧 장애물 생성</td>
+                <td>장애물 → [R] 경적</td>
+                <td><button type="button" class="trig-btn" data-trig="obs">실행</button></td>
+              </tr>
+              <tr>
+                <td>🦌 고라니 출현</td>
+                <td>초고속 급출몰! 회피/감속</td>
+                <td><button type="button" class="trig-btn" data-trig="deer">실행</button></td>
+              </tr>
+              <tr>
+                <td>⚡ 복합 상황</td>
+                <td>밤+비+빨간불+장애물</td>
+                <td><button type="button" class="trig-btn" data-trig="combo">실행</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+
+      <button id="expandBtn" type="button" class="floating-tab hidden">📋 [F] 명제 펼치기</button>
+    </main>
+  </div>
+
+  <!-- ==================== 5색 차량 선택 모달 ==================== -->
+  <div id="carSelectModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div style="text-align:center;">
+        <div style="font-size:20px;font-weight:900;">🚘 차량 색상 선택</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:4px;">← / → 방향키 또는 클릭으로 선택 후 Enter로 출발!</div>
+      </div>
+      <div id="carGrid" class="car-grid"></div>
+      <div style="display:flex;gap:8px;">
+        <button id="carCancelBtn" type="button" class="m-btn m-sec" style="flex:1;">취소 (Esc)</button>
+        <button id="carConfirmBtn" type="button" class="m-btn m-primary" style="flex:2;">선택 완료 (Enter)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 일시정지 모달 ==================== -->
+  <div id="pauseModal" class="modal-bg hidden">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="text-align:center;">
+        <div style="font-size:32px;">⏸️</div>
+        <div style="font-size:20px;font-weight:900;margin-top:4px;">일시정지</div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);">
+        <div class="stat-box"><div class="k">현재 점수</div><div id="pScore" class="v" style="color:#4ade80;">100</div></div>
+        <div class="stat-box"><div class="k">준수율</div><div id="pRate" class="v" style="color:#22d3ee;">100%</div></div>
+        <div class="stat-box"><div id="pTimeLbl" class="k">경과시간</div><div id="pTime" class="v" style="color:#fbbf24;">00:00</div></div>
+        <div class="stat-box"><div class="k">현재 시각</div><div id="pClock" class="v" style="font-size:13px;">12:00 낮</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button id="resumeBtn" type="button" class="m-btn m-green">▶️ 게임 계속 진행</button>
+        <button id="pauseRestartBtn" type="button" class="m-btn m-primary">🔄 다시 플레이</button>
+        <button id="pauseEndBtn" type="button" class="m-btn m-danger">🏁 게임 종료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 결과 / GAME OUT 모달 ==================== -->
+  <div id="resultModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div style="text-align:center;">
+        <div id="resIcon" style="font-size:34px;">🏁</div>
+        <div id="resTitle" style="font-size:20px;font-weight:900;margin-top:4px;">주행 완료</div>
+        <div id="resTag" style="margin-top:6px;"></div>
+        <div id="resSub" style="font-size:12px;color:#fda4af;font-weight:800;margin-top:4px;"></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">최종 점수</div><div id="resScore" class="v" style="color:#4ade80;">0</div></div>
+        <div class="stat-box"><div class="k">|P|</div><div id="resNP" class="v" style="color:#e2e8f0;">0</div></div>
+        <div class="stat-box"><div class="k">|P∩Q| / |P-Q|</div><div id="resPQ" class="v" style="color:#4ade80;font-size:13px;">0 / 0</div></div>
+        <div class="stat-box"><div class="k">준수율</div><div id="resRate" class="v" style="color:#22d3ee;">100%</div></div>
+      </div>
+
+      <!-- 골드 랭킹 등록 카드 -->
+      <div class="rank-save-card">
+        <div class="rank-save-head">
+          <span>🏆 TOP 10 랭킹에 이름 등록</span>
+          <span id="resRankPreview" style="color:#fef08a;">예상 순위 #1</span>
+        </div>
+        <form id="saveRankForm" style="display:flex;gap:6px;">
+          <input id="nickInput" type="text" maxlength="12" class="txt-in" placeholder="닉네임 입력 (최대 12자)" autocomplete="off" />
+          <button type="submit" class="m-btn m-amber" style="width:auto;padding:8px 14px;">등록</button>
+        </form>
+        <div id="savedBanner" class="hidden" style="text-align:center;font-size:12px;font-weight:900;color:#4ade80;padding:5px 0;">
+          ✅ TOP 10 랭킹에 기록이 저장되었습니다!
+        </div>
+        <div class="tab-row">
+          <button id="inlineModeTab" type="button" class="tab-btn active">현재 모드</button>
+          <button id="inlineAllTab" type="button" class="tab-btn">전체</button>
+        </div>
+        <div id="resInlineRankList" class="rank-list" style="max-height:135px;"></div>
+      </div>
+
+      <div class="vlog-box">
+        <div style="font-size:11px;font-weight:900;color:#fca5a5;margin-bottom:4px;">⚠️ 반례 및 사고 내역</div>
+        <div id="resVlog"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button id="retryBtn" type="button" class="m-btn m-primary">🔄 다시 공식 주행 (Enter)</button>
+        <button id="resRankBtn" type="button" class="m-btn m-amber">🏆 TOP 10 랭킹 보기</button>
+        <button id="resPracticeBtn" type="button" class="m-btn m-sec">연습모드로 (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP 10 랭킹 모달 ==================== -->
+  <div id="rankModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-size:18px;font-weight:900;color:#fbbf24;">🏆 TOP 10 랭킹</div>
+        <div style="display:flex;gap:6px;">
+          <button id="clearRankBtn" type="button" class="mini-btn" style="color:#f87171;">초기화</button>
+          <button id="closeRankBtn" type="button" class="mini-btn">닫기</button>
+        </div>
+      </div>
+      <div id="rankFilterTabs" class="tab-row">
+        <button type="button" class="tab-btn active" data-rf="all">전체</button>
+        <button type="button" class="tab-btn" data-rf="ranking">🏆 랭킹전</button>
+        <button type="button" class="tab-btn" data-rf="timeattack">⏱️ 1분 타임어택</button>
+        <button type="button" class="tab-btn" data-rf="normal">♾️ 일반</button>
+        <button type="button" class="tab-btn" data-rf="difficulty">🎯 난이도</button>
+      </div>
+      <div id="rankList" class="rank-list"></div>
+    </div>
+  </div>
+
+  <div id="errToast" class="err-toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const on = (id, ev, fn) => {
+        const el = $(id);
+        if (el) el.addEventListener(ev, fn);
+      };
+
+      function showErrToast(msg) {
+        const el = $('errToast');
+        if (el) {
+          el.textContent = '⚠️ 오류: ' + (msg || '알 수 없는 오류');
+          el.classList.remove('hidden');
+        }
+      }
+      window.addEventListener('error', (e) => showErrToast(e.message));
+
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function init() {
+        const canvasWrap = $('canvasWrap');
+        const canvas = $('gameCanvas');
+        if (!canvasWrap || !canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // 오프스크린 밤 어둠 마스크 (헤드라이트 컷아웃용)
+        const nightMask = document.createElement('canvas');
+        const nightCtx = nightMask.getContext('2d');
+
+        // ==================== 안전 저장소 & 랭킹 마이그레이션 ====================
+        const RANK_KEY = 'prop_drive_rankings_v14';
+        const OLD_KEYS = ['prop_drive_rankings_v13', 'prop_drive_rankings_v12'];
+        const memStore = {};
+        function safeGet(k) {
+          try { return localStorage.getItem(k); } catch (_) { return memStore[k] || null; }
+        }
+        function safeSet(k, v) {
+          memStore[k] = v;
+          try { localStorage.setItem(k, v); } catch (_) {}
+        }
+
+        function sanitizeRankItem(it) {
+          if (!it || typeof it !== 'object') return null;
+          const nick = String(it.nick || '익명').trim().slice(0, 12) || '익명';
+          const score = Number.isFinite(Number(it.score)) ? Math.max(0, Math.round(Number(it.score))) : 0;
+          const rate = Number.isFinite(Number(it.rate)) ? Math.max(0, Math.min(100, Math.round(Number(it.rate)))) : 100;
+          let modeKey = it.modeKey;
+          const modeLabel = String(it.mode || '일반 모드').slice(0, 24);
+          if (!modeKey) {
+            if (modeLabel.includes('랭킹')) modeKey = 'ranking';
+            else if (modeLabel.includes('타임')) modeKey = 'timeattack';
+            else if (modeLabel.includes('난이도')) modeKey = 'difficulty';
+            else modeKey = 'normal';
+          }
+          const date = String(it.date || new Date().toLocaleDateString('ko-KR')).slice(0, 20);
+          const id = String(it.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+          return { id, nick, score, rate, mode: modeLabel, modeKey, date };
+        }
+
+        function loadRanks() {
+          try {
+            let raw = safeGet(RANK_KEY);
+            if (!raw) {
+              for (const ok of OLD_KEYS) {
+                const oldRaw = safeGet(ok);
+                if (oldRaw) {
+                  raw = oldRaw;
+                  break;
+                }
+              }
+            }
+            const arr = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(arr)) return [];
+            const cleaned = arr.map(sanitizeRankItem).filter(Boolean);
+            cleaned.sort((a, b) => b.score - a.score || b.rate - a.rate);
+            return cleaned;
+          } catch (_) { return []; }
+        }
+
+        function saveRank(nick, score, modeLabel, modeKey, rate) {
+          const arr = loadRanks();
+          const item = sanitizeRankItem({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            nick,
+            score,
+            rate,
+            mode: modeLabel,
+            modeKey,
+            date: new Date().toLocaleDateString('ko-KR')
+          });
+          arr.push(item);
+          arr.sort((a, b) => b.score - a.score || b.rate - a.rate);
+          safeSet(RANK_KEY, JSON.stringify(arr.slice(0, 50)));
+          return item.id;
+        }
+
+        // ==================== Web Audio API ====================
+        let audioCtx = null;
+        let soundOn = true;
+        function unlockAudio() {
+          try {
+            if (!audioCtx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
+            }
+          } catch (_) {}
+        }
+        window.addEventListener('pointerdown', unlockAudio, { once: true });
+        window.addEventListener('keydown', unlockAudio, { once: true });
+
+        function playTone(freq, dur, type, vol) {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(vol || 0.11, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.12));
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + (dur || 0.12));
+          } catch (_) {}
+        }
+
+        function playDeerAlert() {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [1080, 1420].forEach((f, idx) => {
+              const t0 = now + idx * 0.065;
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(f, t0);
+              o.frequency.exponentialRampToValueAtTime(f * 0.72, t0 + 0.055);
+              g.gain.setValueAtTime(0.11, t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              o.start(t0);
+              o.stop(t0 + 0.065);
+            });
+          } catch (_) {}
+        }
+
+        function playHorn() {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const dur = 0.34;
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(1750, now);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.22, now + 0.025);
+            g.gain.setValueAtTime(0.2, now + dur - 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            lp.connect(g);
+            g.connect(audioCtx.destination);
+            [410, 515].forEach((f) => {
+              const o1 = audioCtx.createOscillator();
+              const o2 = audioCtx.createOscillator();
+              o1.type = 'sawtooth';
+              o2.type = 'triangle';
+              o1.frequency.setValueAtTime(f, now);
+              o2.frequency.setValueAtTime(f, now);
+              o1.connect(lp);
+              o2.connect(lp);
+              o1.start(now);
+              o2.start(now);
+              o1.stop(now + dur);
+              o2.stop(now + dur);
+            });
+          } catch (_) {}
+        }
+
+        function playWiperSwoosh() {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(150, now);
+            o.frequency.exponentialRampToValueAtTime(280, now + 0.08);
+            o.frequency.exponentialRampToValueAtTime(135, now + 0.16);
+            g.gain.setValueAtTime(0.035, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + 0.18);
+          } catch (_) {}
+        }
+
+        function playCrashSound(severity) {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const sev = Math.max(1, Math.min(3, severity || 1));
+
+            const thud = audioCtx.createOscillator();
+            const thudG = audioCtx.createGain();
+            thud.type = 'triangle';
+            thud.frequency.setValueAtTime(160, now);
+            thud.frequency.exponentialRampToValueAtTime(36, now + 0.22 + sev * 0.04);
+            thudG.gain.setValueAtTime(0.26 + sev * 0.06, now);
+            thudG.gain.exponentialRampToValueAtTime(0.001, now + 0.26 + sev * 0.05);
+            thud.connect(thudG);
+            thudG.connect(audioCtx.destination);
+            thud.start(now);
+            thud.stop(now + 0.34 + sev * 0.05);
+
+            const crunchDur = 0.26 + sev * 0.08;
+            const sampleCount = Math.floor(audioCtx.sampleRate * crunchDur);
+            const buf = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sampleCount, 1.3);
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buf;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1400, now);
+            filter.frequency.exponentialRampToValueAtTime(340, now + crunchDur);
+            filter.Q.setValueAtTime(1.8, now);
+            const noiseG = audioCtx.createGain();
+            noiseG.gain.setValueAtTime(0.26 + sev * 0.05, now);
+            noiseG.gain.exponentialRampToValueAtTime(0.001, now + crunchDur);
+            noise.connect(filter);
+            filter.connect(noiseG);
+            noiseG.connect(audioCtx.destination);
+            noise.start(now);
+
+            [680, 970, 1380].forEach((freq, idx) => {
+              const clang = audioCtx.createOscillator();
+              const clangG = audioCtx.createGain();
+              const t0 = now + idx * 0.032;
+              clang.type = idx % 2 === 0 ? 'square' : 'sawtooth';
+              clang.frequency.setValueAtTime(freq * (0.95 + Math.random() * 0.1), t0);
+              clang.frequency.exponentialRampToValueAtTime(freq * 0.58, t0 + 0.11);
+              clangG.gain.setValueAtTime(0.06 + sev * 0.018, t0);
+              clangG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+              clang.connect(clangG);
+              clangG.connect(audioCtx.destination);
+              clang.start(t0);
+              clang.stop(t0 + 0.13);
+            });
+          } catch (_) {}
+        }
+
+        function playRepairTapSound(step) {
+          if (!soundOn) return;
+          try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const base = step % 2 === 0 ? 1150 : 880;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(base, now);
+            o.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.04);
+            g.gain.setValueAtTime(0.09, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + 0.08);
+          } catch (_) {}
+        }
+
+        function playRepairCompleteSound() {
+          if (!soundOn) return;
+          playTone(523.25, 0.14, 'triangle', 0.12);
+          setTimeout(() => playTone(659.25, 0.15, 'triangle', 0.12), 95);
+          setTimeout(() => playTone(783.99, 0.28, 'triangle', 0.14), 195);
+        }
+
+        function playChime() {
+          playTone(523.25, 0.12, 'triangle', 0.11);
+          setTimeout(() => playTone(783.99, 0.2, 'triangle', 0.12), 95);
+        }
+        function playBuzzer() { playTone(180, 0.24, 'sawtooth', 0.13); }
+
+        // ==================== 상수 & 상태 ====================
+        const LANE_COUNT = 4;
+        const REPAIR_DURATION = 3.0;
+        const MIN_SPAWN_GAP = 160;
+        const NEG_GRACE_LIMIT = 5.0;
+
+        const CAR_PRESETS = [
+          { name: '스카이 블루', side: '#0284c7', mid: '#38bdf8', roof: '#7dd3fc', dmgSide: '#075985', dmgMid: '#0ea5e9' },
+          { name: '크림슨 레드', side: '#b91c1c', mid: '#ef4444', roof: '#fca5a5', dmgSide: '#7f1d1d', dmgMid: '#dc2626' },
+          { name: '에메랄드 그린', side: '#047857', mid: '#10b981', roof: '#6ee7b7', dmgSide: '#065f46', dmgMid: '#059669' },
+          { name: '선셋 옐로우', side: '#ca8a04', mid: '#facc15', roof: '#fef08a', dmgSide: '#854d0e', dmgMid: '#eab308' },
+          { name: '네온 퍼플', side: '#7e22ce', mid: '#a855f7', roof: '#d8b4fe', dmgSide: '#581c87', dmgMid: '#9333ea' }
+        ];
+
+        const COND_META = {
+          red:        { text: '빨간불이면',              p: '빨간불' },
+          obstacle:   { text: '장애물이 있으면',         p: '장애물' },
+          night:      { text: '밤이면',                  p: '밤' },
+          notNight:   { text: '밤이 아니면',             p: '~밤' },
+          rain:       { text: '비가 오면',               p: '비' },
+          notRain:    { text: '비가 안 오면',            p: '~비' },
+          pedestrian: { text: '횡단보도 보행자가 있으면', p: '보행자' }
+        };
+        const ACT_META = {
+          stop:     { text: '정지한다',          q: '0 km/h 정지' },
+          horn:     { text: '경적을 울린다',     q: '경적 R' },
+          light:    { text: '헤드라이트를 켠다', q: '라이트 Q' },
+          lightOff: { text: '헤드라이트를 끈다', q: '~라이트 Q' },
+          wiper:    { text: '와이퍼를 켠다',     q: '와이퍼 E' },
+          wiperOff: { text: '와이퍼를 끈다',     q: '~와이퍼 E' }
+        };
+
+        const NEON_DEFS = [
+          { text: '명제 카페',   color: '#00f5ff', flicker: false },
+          { text: '24시 편의점', color: '#4ade80', flicker: false },
+          { text: 'P → Q',       color: '#ff2bd6', flicker: true  },
+          { text: '수학 연구소', color: '#a855f7', flicker: false },
+          { text: 'OPEN 24H',    color: '#facc15', flicker: true  },
+          { text: '안전운전',    color: '#4ade80', flicker: false },
+          { text: 'P ∩ Q',       color: '#00f5ff', flicker: false },
+          { text: '드라이브',    color: '#ff2bd6', flicker: false },
+          { text: 'GO / STOP',   color: '#facc15', flicker: false },
+          { text: '세이프존',    color: '#00f5ff', flicker: true  }
+        ];
+
+        let nextPropId = 1;
+
+        const state = {
+          phase: 'practice', // practice | countdown | playing | paused | crash_anim | gameover
+          mode: 'normal',    // normal | timeattack | difficulty | ranking
+          diff: 'normal',    // easy | normal | hard
+          selectedCarIdx: 0,
+          modalOpenTime: 0,
+          lastSavedRankId: null,
+          inlineRankTab: 'mode',
+          rankFilter: 'all',
+          clearConfirmTimer: null,
+
+          cdTimer: 0,
+          cdStep: -1,
+          score: 100,
+          elapsed: 0,
+          timeLeft: 60.0,
+          lastTaSec: 11,
+          passed: 0,
+          failed: 0,
+          violations: [],
+          toastTimer: 0,
+          roadOffset: 0,
+          cityOffset: 0,
+          shake: 0,
+          hitStop: 0,
+          crashTimer: 0,
+          eventTimer: 2.2,
+          deerTimer: 7.5,
+          nextNightTimer: 12.0,
+          nextRainTimer: 14.0,
+          boostTimer: 0,
+          flashTimeout: null,
+
+          clockHours: 12.0, // 0 ~ 24 (22:00 ~ 05:00 밤)
+          env: {
+            nightLevel: 0,
+            nightRemain: 0,
+            rainLevel: 0,
+            rainRemain: 0,
+            targetRain: 0
+          },
+
+          input: { left: false, right: false, accel: false, brake: false, boost: false },
+          car: {
+            lane: 1.5,
+            laneVel: 0,
+            slipAngle: 0,
+            speed: 0,
+            lights: false,
+            wipers: false,
+            wiperPhase: 0,
+            lastWiperDir: 1,
+            hornTimer: 0,
+            dentLevel: 0,
+            visualDent: 0,
+            dentFront: 0,
+            dentLeft: 0,
+            dentRight: 0,
+            repairing: false,
+            repairTimer: 0,
+            repairStartDent: 0,
+            repairTapTimer: 0,
+            repairTapCount: 0,
+            shineRing: 0
+          },
+
+          rainDrops: [],
+          windshieldDrops: [],
+          stars: [],
+          splashes: [],
+          skids: [],
+          sparks: [],
+          smokes: [],
+          dusts: [],
+          hornWaves: [],
+          hornQueue: [],
+          popups: [],
+
+          trafficLight: null,
+          crosswalk: null,
+          flyingPed: null,
+          obstacles: [],
+          deers: [],
+          propositions: []
+        };
+
+        for (let i = 0; i < 120; i++) {
+          state.rainDrops.push({ x: Math.random(), y: Math.random(), len: 12 + Math.random() * 14, spd: 0.72 + Math.random() * 0.48 });
+        }
+        for (let i = 0; i < 24; i++) {
+          state.windshieldDrops.push({ x: Math.random(), y: 0.08 + Math.random() * 0.34, r: 2.2 + Math.random() * 3.0, alpha: 0 });
+        }
+        for (let i = 0; i < 55; i++) {
+          state.stars.push({ side: i % 2 === 0 ? 'L' : 'R', rx: Math.random(), ry: Math.random(), r: 0.8 + Math.random() * 1.4, phase: Math.random() * Math.PI * 2 });
+        }
+
+        // ==================== 헬퍼 함수 ====================
+        let viewW = 800;
+        let viewH = 520;
+        function resizeCanvas() {
+          const cw = canvasWrap.clientWidth;
+          const ch = canvasWrap.clientHeight;
+          viewW = cw > 0 ? Math.floor(cw) : 800;
+          viewH = ch > 0 ? Math.floor(ch) : 520;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+          nightMask.width = viewW;
+          nightMask.height = viewH;
+        }
+        try {
+          if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => resizeCanvas()).observe(canvasWrap);
+          }
+        } catch (_) {}
+        window.addEventListener('resize', resizeCanvas);
+
+        function getRoad() {
+          const roadW = Math.min(viewW * 0.60, 400);
+          const left = (viewW - roadW) / 2;
+          const laneW = roadW / LANE_COUNT;
+          const carY = viewH * 0.80;
+          return { roadW, left, laneW, carY };
+        }
+        function laneToX(lane) {
+          const r = getRoad();
+          return r.left + r.laneW * (lane + 0.5);
+        }
+        function drawRoundRect(c, x, y, w, h, rad) {
+          const r = Math.min(rad, w / 2, h / 2);
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.lineTo(x + w - r, y);
+          c.quadraticCurveTo(x + w, y, x + w, y + r);
+          c.lineTo(x + w, y + h - r);
+          c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          c.lineTo(x + r, y + h);
+          c.quadraticCurveTo(x, y + h, x, y + h - r);
+          c.lineTo(x, y + r);
+          c.quadraticCurveTo(x, y, x + r, y);
+          c.closePath();
+        }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function lerpRgb(c1, c2, t) {
+          const k = Math.max(0, Math.min(1, t));
+          return `rgb(${Math.round(lerp(c1[0], c2[0], k))},${Math.round(lerp(c1[1], c2[1], k))},${Math.round(lerp(c1[2], c2[2], k))})`;
+        }
+
+        function isLightBroken() { return state.car.dentLevel >= 3; }
+        function isLightWorking() { return state.car.lights && !isLightBroken(); }
+        function isNightClock(h) {
+          const hr = ((h % 24) + 24) % 24;
+          return hr >= 22 || hr < 5;
+        }
+        function isDuskClock(h) {
+          const hr = ((h % 24) + 24) % 24;
+          return (hr >= 18 && hr < 22) || (hr >= 5 && hr < 6.5);
+        }
+        function formatClock(h) {
+          const hr = ((h % 24) + 24) % 24;
+          const hh = Math.floor(hr);
+          const mm = Math.floor((hr - hh) * 60);
+          return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+        function getTargetNightForClock(h) {
+          if (isNightClock(h)) return 1;
+          if (isDuskClock(h)) return 0.5;
+          return 0;
+        }
+        function randomEnvDuration() { return 4.8 + Math.random() * 4.7; } // strictly < 10s
+        function nextRainDelay() { return 11 + Math.random() * 15; } // 11s ~ 26s irregular
+        function nextNightDelay() { return 12 + Math.random() * 10; }
+
+        function startNight() {
+          const dur = randomEnvDuration();
+          state.env.nightRemain = dur;
+          state.clockHours = 22.0 + Math.random() * 2.5;
+          showToast(`🌙 밤이 되었습니다 (${dur.toFixed(1)}초 유지) · [Q] 라이트!`, 'info');
+        }
+        function startRain() {
+          const dur = randomEnvDuration();
+          state.env.rainRemain = dur;
+          state.env.targetRain = 1;
+          showToast(`🌧️ 비가 내립니다 (${dur.toFixed(1)}초 유지) · [E] 와이퍼 + 미끄럼 주의!`, 'info');
+        }
+        function clearRainNow() {
+          const wasRaining = state.env.targetRain > 0.5 || state.env.rainRemain > 0;
+          state.env.rainRemain = 0;
+          state.env.targetRain = 0;
+          if (wasRaining && state.car.wipers) {
+            showToast('🌤️ 비가 그쳤습니다! 5초 안에 [E] 와이퍼를 끄세요.', 'info');
+          }
+        }
+
+        function clearInputs() {
+          state.input.left = false;
+          state.input.right = false;
+          state.input.accel = false;
+          state.input.brake = false;
+          state.input.boost = false;
+        }
+        window.addEventListener('blur', clearInputs);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
+
+        // ==================== 명제 관리 ====================
+        function makeProp(ck, ak) {
+          const cm = COND_META[ck];
+          const am = ACT_META[ak];
+          return {
+            id: nextPropId++,
+            condKey: ck,
+            actKey: ak,
+            enabled: true,
+            title: `${cm.text} ${am.text}`,
+            formula: `${cm.p} → ${am.q}`,
+            status: 'wait',
+            waitLabel: '대기',
+            tCount: 0,
+            fCount: 0,
+            grace: 0,
+            graceMax: (ak === 'lightOff' || ak === 'wiperOff') ? NEG_GRACE_LIMIT : 2.0,
+            rewarded: false,
+            violatedInCycle: false,
+            cd: 0,
+            wasActive: false,
+            honked: false
+          };
+        }
+
+        function hasProp(ck, ak) {
+          return state.propositions.some((p) => p.enabled && p.condKey === ck && p.actKey === ak);
+        }
+
+        function initProps() {
+          nextPropId = 1;
+          state.propositions = [
+            makeProp('red', 'stop'),
+            makeProp('obstacle', 'horn'),
+            makeProp('night', 'light'),
+            makeProp('notNight', 'lightOff'),
+            makeProp('rain', 'wiper'),
+            makeProp('notRain', 'wiperOff'),
+            makeProp('pedestrian', 'stop')
+          ];
+          renderProps();
+        }
+
+        function getRate() {
+          const tot = state.passed + state.failed;
+          return tot > 0 ? Math.round((state.passed / tot) * 100) : 100;
+        }
+
+        function updateVenn() {
+          const nP = state.passed + state.failed;
+          if ($('statNP')) $('statNP').textContent = String(nP);
+          if ($('statPass')) $('statPass').textContent = String(state.passed);
+          if ($('statFail')) $('statFail').textContent = String(state.failed);
+          if ($('statRate')) $('statRate').textContent = `${getRate()}%`;
+        }
+
+        function renderProps() {
+          const list = $('propList');
+          if (!list) return;
+          list.innerHTML = '';
+          state.propositions.forEach((p) => {
+            const card = document.createElement('div');
+            let cls = 'prop-card';
+            if (!p.enabled) cls += ' disabled';
+            else if (p.status === 'ok') cls += ' st-ok';
+            else if (p.status === 'fail') cls += ' st-fail';
+            else if (p.status === 'grace') cls += ' st-grace';
+
+            let tagText = p.waitLabel || '대기';
+            let tagCls = 't-tag t-wait';
+            if (!p.enabled) { tagText = 'OFF'; tagCls = 't-tag t-wait'; }
+            else if (p.status === 'grace') {
+              const rem = Math.max(0, p.graceMax - p.grace).toFixed(1);
+              tagText = `유예 ${rem}s`;
+              tagCls = 't-tag t-grace';
+            } else if (p.status === 'ok') { tagText = '참 T'; tagCls = 't-tag t-true'; }
+            else if (p.status === 'fail') { tagText = '거짓 F'; tagCls = 't-tag t-false'; }
+
+            card.className = cls;
+
+            const pTop = document.createElement('div');
+            pTop.className = 'p-top';
+            const leftDiv = document.createElement('div');
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'p-title';
+            titleDiv.textContent = p.title;
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'p-meta';
+            metaDiv.textContent = p.formula;
+            leftDiv.appendChild(titleDiv);
+            leftDiv.appendChild(metaDiv);
+
+            const rightDiv = document.createElement('div');
+            rightDiv.style.display = 'flex';
+            rightDiv.style.alignItems = 'center';
+            rightDiv.style.gap = '4px';
+            const tagSpan = document.createElement('span');
+            tagSpan.className = tagCls;
+            tagSpan.textContent = tagText;
+            const togBtn = document.createElement('button');
+            togBtn.type = 'button';
+            togBtn.className = 'mini-btn';
+            togBtn.textContent = p.enabled ? 'ON' : 'OFF';
+            togBtn.addEventListener('click', () => {
+              p.enabled = !p.enabled;
+              p.status = 'wait';
+              p.grace = 0;
+              renderProps();
+            });
+            rightDiv.appendChild(tagSpan);
+            rightDiv.appendChild(togBtn);
+            pTop.appendChild(leftDiv);
+            pTop.appendChild(rightDiv);
+            card.appendChild(pTop);
+
+            if (p.enabled && p.status === 'grace') {
+              const track = document.createElement('div');
+              track.className = 'grace-track';
+              const fill = document.createElement('div');
+              fill.className = 'grace-fill';
+              fill.style.width = `${Math.min(100, (p.grace / p.graceMax) * 100)}%`;
+              track.appendChild(fill);
+              card.appendChild(track);
+            }
+
+            const pBot = document.createElement('div');
+            pBot.className = 'p-bot';
+            const cntSpan = document.createElement('span');
+            cntSpan.innerHTML = `참(T): <b style="color:#4ade80;">${p.tCount}</b> · 반례(F): <b style="color:#f87171;">${p.fCount}</b>`;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'mini-btn';
+            delBtn.style.color = '#f87171';
+            delBtn.textContent = '삭제';
+            delBtn.addEventListener('click', () => {
+              state.propositions = state.propositions.filter((x) => x.id !== p.id);
+              renderProps();
+            });
+            pBot.appendChild(cntSpan);
+            pBot.appendChild(delBtn);
+            card.appendChild(pBot);
+
+            list.appendChild(card);
+          });
+          updateVenn();
+        }
+
+        function logViolation(label) {
+          state.violations.unshift({ time: fmtTime(state.elapsed), label });
+          if (state.violations.length > 25) state.violations.pop();
+        }
+
+        // ==================== 알림 & HUD ====================
+        function fmtTime(sec) {
+          const s = Math.max(0, Math.floor(sec));
+          return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function showToast(msg, type) {
+          const tb = $('toastBanner');
+          if (!tb) return;
+          tb.textContent = msg;
+          tb.className = `toast toast-${type || 'info'}`;
+          state.toastTimer = 2.4;
+        }
+
+        function addFeedOnly(text, gain) {
+          const feed = $('scoreFeed');
+          if (!feed) return;
+          const pill = document.createElement('div');
+          pill.className = `feed-pill ${gain ? 'feed-gain' : 'feed-loss'}`;
+          pill.textContent = text;
+          feed.prepend(pill);
+          while (feed.children.length > 5) feed.removeChild(feed.lastElementChild);
+          setTimeout(() => {
+            pill.classList.add('feed-fade');
+            setTimeout(() => { if (pill.parentNode) pill.parentNode.removeChild(pill); }, 350);
+          }, 2600);
+        }
+
+        function addScore(delta, reason) {
+          if (!delta) return;
+          const gain = delta > 0;
+          state.score = Math.max(0, state.score + delta);
+
+          const hs = $('hudScore');
+          if (hs) {
+            hs.classList.remove('flash-gain', 'flash-loss');
+            void hs.offsetWidth;
+            hs.classList.add(gain ? 'flash-gain' : 'flash-loss');
+            if (state.flashTimeout) clearTimeout(state.flashTimeout);
+            state.flashTimeout = setTimeout(() => hs.classList.remove('flash-gain', 'flash-loss'), 280);
+          }
+
+          const r = getRoad();
+          const cx = laneToX(state.car.lane);
+          const sign = gain ? '+' : '';
+          state.popups.push({
+            x: cx + (Math.random() - 0.5) * 18,
+            y: r.carY - 54,
+            vy: -56,
+            text: `${sign}${delta} ${reason}`,
+            color: gain ? '#4ade80' : '#f87171',
+            glow: gain ? 'rgba(74,222,128,0.9)' : 'rgba(248,113,113,0.9)',
+            life: 1.35,
+            alpha: 1
+          });
+          addFeedOnly(`${gain ? '▲' : '▼'} ${sign}${delta} ${reason}`, gain);
+        }
+
+        function getModeLabel() {
+          if (state.mode === 'ranking') return '랭킹전';
+          if (state.mode === 'timeattack') return '1분 타임어택';
+          if (state.mode === 'difficulty') {
+            const dn = state.diff === 'easy' ? '이지' : state.diff === 'hard' ? '하드' : '노말';
+            return `난이도 · ${dn}`;
+          }
+          return '일반 모드';
+        }
+
+        function updateHUD() {
+          const c = state.car;
+          if ($('hudScore')) $('hudScore').textContent = String(Math.round(state.score));
+          const spd = Math.round(c.speed);
+          const hs = $('hudSpeed');
+          if (hs) {
+            hs.innerHTML = `${spd} <span style="font-size:10px;">km/h</span>`;
+            hs.classList.toggle('speed-turbo', state.input.boost && spd > 85 && !c.repairing);
+          }
+          if ($('badgeTurbo')) $('badgeTurbo').classList.toggle('hidden', !(state.input.boost && spd > 85 && !c.repairing));
+          if ($('hudRate')) $('hudRate').textContent = `${getRate()}%`;
+
+          // 24시간 시각 HUD & 타임라인 마커
+          const clkStr = formatClock(state.clockHours);
+          const isN = isNightClock(state.clockHours);
+          const isD = isDuskClock(state.clockHours);
+          const period = isN ? '밤' : isD ? '해질녘' : '낮';
+          const hc = $('hudClock');
+          if (hc) {
+            hc.textContent = `${clkStr} ${period}`;
+            hc.className = `hud-val ${isN ? 'clk-night' : isD ? 'clk-dusk' : 'clk-day'}`;
+          }
+          if ($('clockBarMarker')) {
+            $('clockBarMarker').style.left = `${((((state.clockHours % 24) + 24) % 24) / 24) * 100}%`;
+          }
+
+          // 타이머
+          const ht = $('hudTimer');
+          const htl = $('hudTimerLbl');
+          const isTimed = state.mode === 'timeattack' || state.mode === 'ranking';
+          if (ht && htl) {
+            if (isTimed) {
+              htl.textContent = '남은시간';
+              ht.textContent = `${state.timeLeft.toFixed(1)}s`;
+              ht.classList.toggle('timer-urgent', state.phase === 'playing' && state.timeLeft <= 10);
+            } else {
+              htl.textContent = '경과시간';
+              ht.textContent = fmtTime(state.elapsed);
+              ht.classList.remove('timer-urgent');
+            }
+          }
+
+          // 손상도
+          const hd = $('hudDamage');
+          const bd = $('badgeDamage');
+          const kr = $('kbRepair');
+          const d = c.dentLevel;
+          if (c.repairing) {
+            if (hd) { hd.textContent = '수리'; hd.style.color = '#fbbf24'; }
+            if (bd) { bd.textContent = `🔧 수리 중... ${c.repairTimer.toFixed(1)}s`; bd.className = 'mini-badge b-repair'; }
+            if (kr) { kr.textContent = `수리중 (${c.repairTimer.toFixed(1)}s)`; kr.className = 'key-btn on-repair'; }
+          } else if (d === 0) {
+            if (hd) { hd.textContent = 'Lv.0'; hd.style.color = '#4ade80'; }
+            if (bd) bd.className = 'mini-badge hidden';
+            if (kr) { kr.textContent = 'U 수리 (3초)'; kr.className = 'key-btn repair-idle'; }
+          } else {
+            const col = d === 1 ? '#fbbf24' : d === 2 ? '#fb923c' : '#f87171';
+            const cls = d >= 3 ? 'mini-badge b-red' : 'mini-badge b-amber';
+            if (hd) { hd.textContent = `Lv.${d}`; hd.style.color = col; }
+            if (bd) {
+              bd.textContent = d >= 3 ? '⚠️ Lv.3 라이트 고장 · [U] 수리' : `⚠️ 차체 손상 Lv.${d} · [U] 수리`;
+              bd.className = cls;
+            }
+            if (kr) { kr.textContent = `U 수리 (Lv.${d})`; kr.className = 'key-btn repair-ready'; }
+          }
+
+          // 고대비 낮/해질녘/밤 날씨 배지
+          const bw = $('badgeWeather');
+          const rainPart = state.env.rainRemain > 0 ? ` · 🌧️ 비 ${state.env.rainRemain.toFixed(1)}s` : (state.env.rainLevel > 0.35 ? ' · 🌧️ 비' : '');
+          if (bw) {
+            if (isN) {
+              const nRem = state.env.nightRemain > 0 ? ` (${state.env.nightRemain.toFixed(1)}s)` : '';
+              const cue = !isLightWorking() ? ' · 💡라이트 ON!' : '';
+              bw.textContent = `🌙 밤 ${clkStr}${nRem}${cue}${rainPart}`;
+              bw.className = 'mini-badge b-weather-night';
+            } else if (isD) {
+              bw.textContent = `🌅 해질녘 ${clkStr}${rainPart}`;
+              bw.className = 'mini-badge b-weather-dusk';
+            } else {
+              bw.textContent = `☀️ 낮 ${clkStr}${rainPart}`;
+              bw.className = 'mini-badge b-weather-day';
+            }
+          }
+
+          if ($('badgeSlip')) $('badgeSlip').classList.toggle('hidden', state.env.rainLevel <= 0.25);
+
+          // 하단 버튼 상태 (Lv.3 라이트 고장 통일)
+          const kl = $('kbLight');
+          if (kl) {
+            kl.classList.toggle('broken-light', isLightBroken());
+            kl.classList.toggle('on-light', isLightWorking());
+            kl.textContent = isLightBroken() ? 'Q 라이트 고장' : 'Q 라이트';
+          }
+          if ($('kbWiper')) $('kbWiper').classList.toggle('on-wiper', c.wipers);
+          if ($('kbHorn')) $('kbHorn').classList.toggle('on-horn', c.hornTimer > 1.1);
+          if ($('kbBoost')) $('kbBoost').classList.toggle('on-boost', state.input.boost);
+        }
+
+        function updateUI() {
+          const isDiff = state.mode === 'difficulty';
+          if ($('diffGroup')) $('diffGroup').classList.toggle('hidden', !isDiff);
+          if ($('badgeActive')) $('badgeActive').classList.toggle('hidden', !isDiff);
+          if ($('cdOverlay')) $('cdOverlay').classList.toggle('hidden', state.phase !== 'countdown');
+
+          const bm = $('badgeMode');
+          const sb = $('startStopBtn');
+          if (state.phase === 'practice') {
+            if (bm) bm.textContent = `🧪 연습 모드 [${getModeLabel()}]`;
+            if (sb) { sb.textContent = '공식 주행 시작 (Enter)'; sb.className = 'hdr-btn hdr-start'; }
+          } else if (state.phase === 'countdown') {
+            if (bm) bm.textContent = `🚦 출발 준비 [${getModeLabel()}]`;
+            if (sb) { sb.textContent = '취소 (Esc)'; sb.className = 'hdr-btn hdr-stop'; }
+          } else if (state.phase === 'paused') {
+            if (bm) bm.textContent = `⏸️ 일시정지 [${getModeLabel()}]`;
+            if (sb) { sb.textContent = '▶️ 계속 진행 (Backspace)'; sb.className = 'hdr-btn hdr-pause'; }
+          } else {
+            if (bm) bm.textContent = `🚗 공식 주행 [${getModeLabel()}]`;
+            if (sb) { sb.textContent = '⏸ 일시정지 (Backspace)'; sb.className = 'hdr-btn hdr-pause'; }
+          }
+        }
+
+        // ==================== 랭킹 렌더링 (XSS 안전) ====================
+        function renderRankRows(container, arr, highlightId) {
+          if (!container) return;
+          container.innerHTML = '';
+          if (arr.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'text-align:center;color:#94a3b8;padding:18px 0;font-size:12px;';
+            empty.textContent = '아직 등록된 기록이 없습니다.';
+            container.appendChild(empty);
+            return;
+          }
+          arr.slice(0, 10).forEach((it, i) => {
+            const row = document.createElement('div');
+            row.className = `rank-row${it.id === highlightId ? ' mine' : ''}`;
+
+            const left = document.createElement('div');
+            left.style.cssText = 'display:flex;align-items:center;gap:8px;';
+            const med = document.createElement('span');
+            med.style.cssText = 'width:22px;text-align:center;font-weight:900;';
+            med.textContent = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+
+            const info = document.createElement('div');
+            const topLine = document.createElement('div');
+            topLine.style.cssText = 'font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap;';
+            const nickSpan = document.createElement('span');
+            nickSpan.textContent = it.nick;
+            const tag = document.createElement('span');
+            tag.className = it.modeKey === 'ranking' ? 'r-tag r-tag-rank' : it.modeKey === 'timeattack' ? 'r-tag r-tag-ta' : it.modeKey === 'difficulty' ? 'r-tag r-tag-diff' : 'r-tag';
+            tag.textContent = `[${it.mode}]`;
+            topLine.appendChild(nickSpan);
+            topLine.appendChild(tag);
+
+            const subLine = document.createElement('div');
+            subLine.style.cssText = 'font-size:9.5px;color:#94a3b8;';
+            subLine.textContent = `준수율 ${it.rate}% · ${it.date}`;
+            info.appendChild(topLine);
+            info.appendChild(subLine);
+
+            left.appendChild(med);
+            left.appendChild(info);
+
+            const sc = document.createElement('div');
+            sc.style.cssText = 'font-size:14px;font-weight:900;color:#4ade80;white-space:nowrap;';
+            sc.textContent = `${it.score}점`;
+
+            row.appendChild(left);
+            row.appendChild(sc);
+            container.appendChild(row);
+          });
+        }
+
+        function renderInlineRanks() {
+          const all = loadRanks();
+          const filtered = state.inlineRankTab === 'mode' ? all.filter((x) => x.modeKey === state.mode) : all;
+          renderRankRows($('resInlineRankList'), filtered, state.lastSavedRankId);
+        }
+
+        function renderRankModal() {
+          const all = loadRanks();
+          const filtered = state.rankFilter === 'all' ? all : all.filter((x) => x.modeKey === state.rankFilter);
+          renderRankRows($('rankList'), filtered, state.lastSavedRankId);
+        }
+
+        // ==================== 차량 선택 모달 ====================
+        function renderCarCards() {
+          const grid = $('carGrid');
+          if (!grid) return;
+          grid.innerHTML = '';
+          CAR_PRESETS.forEach((p, idx) => {
+            const card = document.createElement('div');
+            card.className = `car-card${idx === state.selectedCarIdx ? ' selected' : ''}`;
+            card.innerHTML = `
+              <span class="car-sel-tag">선택됨</span>
+              <svg viewBox="0 0 48 80" width="38" height="62" style="display:block;margin:0 auto;">
+                <rect x="6" y="4" width="36" height="72" rx="10" fill="${p.mid}" stroke="${p.side}" stroke-width="3"></rect>
+                <rect x="11" y="20" width="26" height="16" rx="4" fill="#0f172a"></rect>
+                <rect x="12" y="40" width="24" height="15" rx="4" fill="${p.roof}"></rect>
+                <rect x="10" y="6" width="8" height="4" rx="1.5" fill="#fef08a"></rect>
+                <rect x="30" y="6" width="8" height="4" rx="1.5" fill="#fef08a"></rect>
+              </svg>
+              <div class="car-card-name">${escapeHtml(p.name)}</div>
+            `;
+            card.addEventListener('click', () => {
+              state.selectedCarIdx = idx;
+              playTone(620, 0.05, 'sine', 0.07);
+              renderCarCards();
+            });
+            grid.appendChild(card);
+          });
+        }
+
+        function openCarSelect() {
+          clearInputs();
+          state.modalOpenTime = performance.now();
+          if ($('pauseModal')) $('pauseModal').classList.add('hidden');
+          if ($('resultModal')) $('resultModal').classList.add('hidden');
+          renderCarCards();
+          if ($('carSelectModal')) $('carSelectModal').classList.remove('hidden');
+        }
+
+        function closeCarSelect() {
+          if ($('carSelectModal')) $('carSelectModal').classList.add('hidden');
+        }
+
+        // ==================== 액션 & 스폰 ====================
+        function toggleLights() {
+          if (isLightBroken()) {
+            playBuzzer();
+            showToast('⚠️ 차체 파손(Lv.3)으로 헤드라이트 고장! [U] 수리 필요', 'warn');
+            return;
+          }
+          state.car.lights = !state.car.lights;
+          playTone(state.car.lights ? 740 : 420, 0.08, 'sine', 0.09);
+        }
+        function toggleWipers() {
+          state.car.wipers = !state.car.wipers;
+          if (state.car.wipers) { state.car.wiperPhase = 0; playWiperSwoosh(); }
+        }
+        function triggerHorn() {
+          const c = state.car;
+          c.hornTimer = 1.45;
+          playHorn();
+          const r = getRoad();
+          const cx = laneToX(c.lane);
+          state.hornWaves.push({ x: cx, y: r.carY - 30, r: 16, alpha: 0.95 });
+          state.hornQueue.push({ delay: 0.10 }, { delay: 0.20 });
+
+          if (hasProp('obstacle', 'horn')) {
+            let rewarded = false;
+            state.obstacles.forEach((o) => {
+              if (!o.hit && !o.horned && o.y > -40 && o.y < r.carY + 45) {
+                o.horned = true;
+                if (!rewarded) {
+                  rewarded = true;
+                  state.passed++;
+                  addScore(20, '명제 준수 (장애물 경적)');
+                  state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'obstacle' && p.actKey === 'horn') { p.status = 'ok'; p.tCount++; } });
+                  renderProps();
+                }
+              }
+            });
+          }
+          state.propositions.forEach((p) => {
+            if (p.enabled && p.actKey === 'horn' && p.condKey !== 'obstacle' && p.wasActive && !p.honked) {
+              p.honked = true; p.status = 'ok'; p.tCount++; state.passed++;
+              addScore(20, `명제 준수 (${COND_META[p.condKey].p})`);
+              renderProps();
+            }
+          });
+        }
+
+        function startRepair() {
+          const c = state.car;
+          if (c.repairing) return;
+          if (c.dentLevel === 0) {
+            showToast('✨ 차체가 정상 상태입니다. 수리가 필요하지 않습니다.', 'info');
+            return;
+          }
+          if (state.phase === 'countdown' || state.phase === 'paused' || state.phase === 'crash_anim' || state.phase === 'gameover') return;
+          c.repairing = true;
+          c.repairTimer = REPAIR_DURATION;
+          c.repairStartDent = c.visualDent;
+          c.repairTapTimer = 0.08;
+          c.repairTapCount = 0;
+          state.input.accel = false;
+          state.input.boost = false;
+          playRepairTapSound(0);
+          showToast('🔧 차량 수리를 시작합니다... (3.0초)', 'info');
+        }
+
+        function finishRepair() {
+          const c = state.car;
+          c.repairing = false;
+          c.repairTimer = 0;
+          c.dentLevel = 0;
+          c.visualDent = 0;
+          c.dentFront = 0;
+          c.dentLeft = 0;
+          c.dentRight = 0;
+          c.shineRing = 1.0;
+          playRepairCompleteSound();
+          spawnRepairSparkles(laneToX(c.lane), getRoad().carY - 12, 24);
+          showToast('✨ 수리 완료! 차체와 헤드라이트가 복구되었습니다.', 'ok');
+          addFeedOnly('✨ 수리 완료! 차체 Lv.0 복구', true);
+        }
+
+        function applyCarDent(amount, impactX, carX) {
+          const c = state.car;
+          c.dentLevel = Math.min(3, c.dentLevel + amount);
+          c.dentFront = Math.min(3, c.dentFront + amount);
+          if (typeof impactX === 'number' && typeof carX === 'number') {
+            const diff = impactX - carX;
+            if (diff < -6) c.dentLeft = Math.min(3, c.dentLeft + amount * 0.9);
+            else if (diff > 6) c.dentRight = Math.min(3, c.dentRight + amount * 0.9);
+            else {
+              c.dentLeft = Math.min(3, c.dentLeft + amount * 0.5);
+              c.dentRight = Math.min(3, c.dentRight + amount * 0.5);
+            }
+          }
+          playCrashSound(c.dentLevel);
+          return c.dentLevel;
+        }
+
+        function spawnRedLight() {
+          if (state.trafficLight) return;
+          if (state.crosswalk && state.crosswalk.y < MIN_SPAWN_GAP - 70) return;
+          state.trafficLight = { y: -70, state: 'red', timer: 3.5, max: 3.5, lastSec: 4, waiting: false, rewarded: false, violated: false };
+        }
+        function spawnCrosswalk() {
+          if (state.crosswalk) return;
+          if (state.trafficLight && state.trafficLight.y < MIN_SPAWN_GAP - 60) return;
+          const r = getRoad();
+          const fromLeft = Math.random() < 0.5;
+          const jackets = ['#f43f5e', '#38bdf8', '#fbbf24', '#a855f7'];
+          state.crosswalk = {
+            y: -60,
+            pedX: fromLeft ? r.left + 8 : r.left + r.roadW - 8,
+            pedDir: fromLeft ? 1 : -1,
+            phase: 0,
+            jacket: jackets[Math.floor(Math.random() * jackets.length)],
+            waited: false,
+            rewarded: false,
+            cleared: false,
+            hit: false
+          };
+        }
+        function spawnObstacle() {
+          if (state.obstacles.length >= 2) return;
+          let lane = Math.floor(Math.random() * LANE_COUNT);
+          if (state.obstacles.some((o) => o.lane === lane && o.y < 140)) lane = (lane + 1) % LANE_COUNT;
+          state.obstacles.push({ lane, y: -55, hit: false, horned: false, judged: false });
+        }
+
+        // 업그레이드 A: 초고속 예측 인터셉트 고라니 출현
+        function spawnDeer() {
+          if (state.deers.length >= 2) return;
+          const r = getRoad();
+          const fromLeft = Math.random() < 0.5;
+          const dir = fromLeft ? 1 : -1;
+          // 플레이어 차량 속도에 맞춰 바로 앞 경로로 뛰어드는 예측 인터셉트 Y 좌표
+          const leadDist = Math.max(145, Math.min(275, 130 + state.car.speed * 1.9));
+          const entryY = Math.max(36, r.carY - leadDist);
+          const warnDur = 0.24 + Math.random() * 0.12; // 0.24s ~ 0.36s 짧은 긴장 경고
+          const baseSpd = 290 + Math.random() * 120;   // 290 ~ 410 px/s 초고속 질주
+          const diagVy = (Math.random() - 0.35) * 95;  // 살짝 사선 궤적
+
+          state.deers.push({
+            x: fromLeft ? r.left - 16 : r.left + r.roadW + 16,
+            y: entryY,
+            dir,
+            baseSpeed: baseSpd,
+            speed: baseSpd,
+            diagVy,
+            warnTimer: warnDur,
+            phase: 'warn', // warn | sprint | flee
+            lungeDone: false,
+            anim: Math.random() * Math.PI * 2,
+            hit: false,
+            trail: []
+          });
+          playDeerAlert();
+        }
+
+        function spawnClassicEvent() {
+          state.eventTimer = 4.5 + Math.random() * 2.1;
+          const roll = Math.random();
+          if (roll < 0.34 && !state.trafficLight) spawnRedLight();
+          else if (roll < 0.66 && !state.crosswalk) spawnCrosswalk();
+          else spawnObstacle();
+        }
+
+        function spawnDiffWave() {
+          if (state.diff === 'easy') {
+            if (state.trafficLight || state.crosswalk || state.obstacles.length > 0) {
+              state.eventTimer = 1.0;
+              return;
+            }
+            state.eventTimer = 4.6 + Math.random() * 1.4;
+            const pool = ['obs', 'red', 'ped'];
+            if (state.env.rainRemain <= 0) pool.push('night');
+            if (!isNightClock(state.clockHours) && state.env.nightRemain <= 0) pool.push('rain');
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (pick === 'obs') spawnObstacle();
+            else if (pick === 'red') spawnRedLight();
+            else if (pick === 'ped') spawnCrosswalk();
+            else if (pick === 'night') startNight();
+            else startRain();
+            return;
+          }
+          const isHard = state.diff === 'hard' || state.mode === 'ranking';
+          const count = isHard ? (2 + Math.floor(Math.random() * 2)) : (1 + Math.floor(Math.random() * 2));
+          state.eventTimer = isHard ? 3.4 + Math.random() * 1.0 : 4.1 + Math.random() * 1.2;
+          const pool = ['red', 'obs', 'ped'];
+          if (state.env.rainRemain <= 0 && !isNightClock(state.clockHours)) pool.push('night');
+          if (!isNightClock(state.clockHours) && state.env.nightRemain <= 0 && state.env.rainRemain <= 0) pool.push('rain');
+          pool.sort(() => Math.random() - 0.5);
+          let spawned = 0;
+          let envUsed = false;
+          for (let i = 0; i < pool.length && spawned < count; i++) {
+            const p = pool[i];
+            if (p === 'red' && !state.trafficLight) { spawnRedLight(); spawned++; }
+            else if (p === 'ped' && !state.crosswalk) { spawnCrosswalk(); spawned++; }
+            else if (p === 'obs') { spawnObstacle(); spawned++; }
+            else if (p === 'night' && !envUsed) { startNight(); envUsed = true; spawned++; }
+            else if (p === 'rain' && !envUsed) { startRain(); envUsed = true; spawned++; }
+          }
+        }
+
+        function spawnSparks(x, y, n) {
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = 55 + Math.random() * 140;
+            state.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 1.5 + Math.random() * 2.2, color: Math.random() < 0.5 ? '#fde047' : '#fb923c', alpha: 1 });
+          }
+        }
+        function spawnRepairSparkles(x, y, n) {
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = 40 + Math.random() * 110;
+            state.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 1.8 + Math.random() * 2.4, color: Math.random() < 0.5 ? '#67e8f9' : '#4ade80', alpha: 1 });
+          }
+        }
+        function spawnDust(x, y, n) {
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = 25 + Math.random() * 70;
+            state.dusts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 3.5 + Math.random() * 4.5, alpha: 0.72 });
+          }
+        }
+
+        function triggerPedHit(cw, carX, carY) {
+          cw.hit = true;
+          const newLvl = applyCarDent(2, cw.pedX, carX);
+          spawnSparks(carX, carY - 30, 22);
+          state.shake = 0.55;
+          state.hitStop = 0.1;
+
+          if (hasProp('pedestrian', 'stop')) {
+            state.failed++;
+            logViolation(`보행자 충돌 위반 (Lv.${newLvl})`);
+            addScore(-40, '보행자 충돌 위반');
+            state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'pedestrian' && p.actKey === 'stop') { p.status = 'fail'; p.fCount++; } });
+            renderProps();
+          } else {
+            logViolation(`보행자 충돌 (Lv.${newLvl})`);
+            addScore(-40, '보행자 충돌');
+          }
+
+          for (let i = 0; i < 6; i++) {
+            state.skids.push({ x: carX - 12, y: carY + 26 + i * 7, alpha: 0.92, wet: false });
+            state.skids.push({ x: carX + 12, y: carY + 26 + i * 7, alpha: 0.92, wet: false });
+          }
+          const off = cw.pedX - carX;
+          const sf = Math.max(0.65, state.car.speed / 70);
+          state.flyingPed = {
+            x: cw.pedX, y: cw.y, z: 8,
+            vx: off * 4.5 + (Math.random() - 0.5) * 40,
+            vy: -240 * sf, vz: 270 * sf,
+            angle: 0, vAngle: (off >= 0 ? 1 : -1) * (10 + Math.random() * 5),
+            jacket: cw.jacket, bounces: 0
+          };
+
+          if (state.phase === 'playing') {
+            state.phase = 'crash_anim';
+            state.crashTimer = 1.55;
+          } else {
+            state.car.speed = Math.max(0, state.car.speed * 0.35);
+            showToast(`🚨 보행자 충돌! 차체 Lv.${newLvl} · [U] 키로 수리하세요.`, 'warn');
+          }
+        }
+
+        // ==================== 흐름 제어 ====================
+        function resetRoadOnly() {
+          state.clockHours = 12.0;
+          state.env.nightRemain = 0;
+          state.env.rainRemain = 0;
+          state.env.targetRain = 0;
+          state.trafficLight = null;
+          state.crosswalk = null;
+          state.obstacles = [];
+          state.deers = [];
+          state.car.dentLevel = 0;
+          state.car.visualDent = 0;
+          state.car.dentFront = 0;
+          state.car.dentLeft = 0;
+          state.car.dentRight = 0;
+          state.car.repairing = false;
+          state.car.repairTimer = 0;
+          state.car.shineRing = 0;
+          state.flyingPed = null;
+          showToast('🔄 도로 환경이 맑은 낮(12:00)으로 초기화되었습니다.', 'info');
+        }
+
+        function resetAll() {
+          clearInputs();
+          state.car.lane = 1.5; state.car.laneVel = 0; state.car.slipAngle = 0; state.car.speed = 0;
+          state.car.lights = false; state.car.wipers = false; state.car.wiperPhase = 0; state.car.hornTimer = 0;
+          state.car.dentLevel = 0; state.car.visualDent = 0; state.car.dentFront = 0; state.car.dentLeft = 0; state.car.dentRight = 0;
+          state.car.repairing = false; state.car.repairTimer = 0; state.car.repairStartDent = 0; state.car.repairTapTimer = 0; state.car.repairTapCount = 0; state.car.shineRing = 0;
+          state.clockHours = 12.0;
+          state.env.nightLevel = 0; state.env.nightRemain = 0;
+          state.env.rainLevel = 0; state.env.rainRemain = 0; state.env.targetRain = 0;
+          state.trafficLight = null; state.crosswalk = null; state.flyingPed = null; state.obstacles = []; state.deers = [];
+          state.skids = []; state.sparks = []; state.smokes = []; state.dusts = []; state.hornWaves = []; state.hornQueue = []; state.popups = []; state.splashes = [];
+          if ($('scoreFeed')) $('scoreFeed').innerHTML = '';
+          state.score = 100; state.elapsed = 0; state.timeLeft = 60.0; state.lastTaSec = 11;
+          state.passed = 0; state.failed = 0; state.violations = [];
+          state.shake = 0; state.hitStop = 0; state.crashTimer = 0;
+          state.eventTimer = 2.0; state.deerTimer = 6.5 + Math.random() * 4.5;
+          state.nextNightTimer = nextNightDelay(); state.nextRainTimer = nextRainDelay();
+          state.boostTimer = 0; state.lastSavedRankId = null;
+          state.propositions.forEach((p) => {
+            p.status = 'wait'; p.waitLabel = '대기'; p.tCount = 0; p.fCount = 0;
+            p.grace = 0; p.rewarded = false; p.violatedInCycle = false; p.cd = 0; p.wasActive = false; p.honked = false;
+          });
+          renderProps();
+          updateUI();
+        }
+
+        function startDrive() {
+          closeCarSelect();
+          resetAll();
+          if ($('resultModal')) $('resultModal').classList.add('hidden');
+          if ($('pauseModal')) $('pauseModal').classList.add('hidden');
+          state.phase = 'countdown';
+          state.cdTimer = 0;
+          state.cdStep = -1;
+          updateCountdown(0);
+          updateUI();
+        }
+
+        function togglePause() {
+          if (state.phase === 'playing') {
+            clearInputs();
+            state.phase = 'paused';
+            if ($('pScore')) $('pScore').textContent = String(Math.round(state.score));
+            if ($('pRate')) $('pRate').textContent = `${getRate()}%`;
+            const isTimed = state.mode === 'timeattack' || state.mode === 'ranking';
+            if ($('pTimeLbl')) $('pTimeLbl').textContent = isTimed ? '남은시간' : '경과시간';
+            if ($('pTime')) $('pTime').textContent = isTimed ? `${state.timeLeft.toFixed(1)}s` : fmtTime(state.elapsed);
+            if ($('pClock')) $('pClock').textContent = `${formatClock(state.clockHours)} ${isNightClock(state.clockHours) ? '밤' : '낮'}`;
+            if ($('pauseModal')) $('pauseModal').classList.remove('hidden');
+            updateUI();
+          } else if (state.phase === 'paused') {
+            if ($('pauseModal')) $('pauseModal').classList.add('hidden');
+            state.phase = 'playing';
+            updateUI();
+          }
+        }
+
+        function updateCountdown(el) {
+          const CIRC = 326.73;
+          let step = 0, label = '3', col = '#22d3ee', prog = 1, go = false;
+          if (el < 0.9)      { step = 0; label = '3'; col = '#22d3ee'; prog = 1 - el / 0.9; }
+          else if (el < 1.8) { step = 1; label = '2'; col = '#fde047'; prog = 1 - (el - 0.9) / 0.9; }
+          else if (el < 2.7) { step = 2; label = '1'; col = '#fb923c'; prog = 1 - (el - 1.8) / 0.9; }
+          else               { step = 3; label = '출발!'; col = '#4ade80'; prog = 0; go = true; }
+
+          const ct = $('cdText');
+          const cr = $('cdRing');
+          if (step !== state.cdStep && ct && cr) {
+            state.cdStep = step;
+            ct.textContent = label;
+            ct.style.color = col;
+            ct.style.textShadow = `0 0 26px ${col}`;
+            ct.classList.toggle('go', go);
+            ct.classList.remove('cd-pop');
+            void ct.offsetWidth;
+            ct.classList.add('cd-pop');
+            cr.setAttribute('stroke', col);
+            playTone(go ? 880 : 520, go ? 0.26 : 0.13, go ? 'triangle' : 'sine', 0.15);
+          }
+          if (cr) cr.setAttribute('stroke-dashoffset', String(CIRC * (1 - Math.max(0, Math.min(1, prog)))));
+        }
+
+        function finishDrive(reason, sub) {
+          clearInputs();
+          state.phase = 'gameover';
+          state.modalOpenTime = performance.now();
+          if ($('pauseModal')) $('pauseModal').classList.add('hidden');
+          const tag = getModeLabel();
+          const tCls = state.mode === 'ranking' ? 'r-tag r-tag-rank' : state.mode === 'timeattack' ? 'r-tag r-tag-ta' : state.mode === 'difficulty' ? 'r-tag r-tag-diff' : 'r-tag';
+          if ($('resTag')) $('resTag').innerHTML = `<span class="${tCls}">[${escapeHtml(tag)}]</span>`;
+          if (reason === 'ped') {
+            if ($('resIcon')) $('resIcon').textContent = '🚨';
+            if ($('resTitle')) $('resTitle').textContent = 'GAME OUT - 보행자 충돌';
+            if ($('resSub')) $('resSub').textContent = sub || '횡단보도 보행자와 충돌했습니다.';
+          } else if (reason === 'timeup') {
+            if ($('resIcon')) $('resIcon').textContent = '⏱️';
+            if ($('resTitle')) $('resTitle').textContent = state.mode === 'ranking' ? '🏆 랭킹전 완료!' : 'TIME UP!';
+            if ($('resSub')) $('resSub').textContent = '60초 완주! 닉네임을 입력해 TOP 10 랭킹에 등록하세요.';
+          } else {
+            if ($('resIcon')) $('resIcon').textContent = '🏁';
+            if ($('resTitle')) $('resTitle').textContent = '주행 완료';
+            if ($('resSub')) $('resSub').textContent = sub || '기록을 TOP 10 랭킹에 저장해 보세요.';
+          }
+          if ($('resScore')) $('resScore').textContent = String(Math.round(state.score));
+          if ($('resNP')) $('resNP').textContent = String(state.passed + state.failed);
+          if ($('resPQ')) $('resPQ').textContent = `${state.passed} / ${state.failed}`;
+          if ($('resRate')) $('resRate').textContent = `${getRate()}%`;
+
+          // 예상 순위 계산
+          const modeRanks = loadRanks().filter((x) => x.modeKey === state.mode);
+          const pred = modeRanks.filter((x) => x.score > Math.round(state.score) || (x.score === Math.round(state.score) && x.rate > getRate())).length + 1;
+          if ($('resRankPreview')) $('resRankPreview').textContent = `예상 순위 #${pred}`;
+
+          // 반례 로그 (XSS 안전 textContent)
+          const vl = $('resVlog');
+          if (vl) {
+            vl.innerHTML = '';
+            if (state.violations.length === 0) {
+              const okDiv = document.createElement('div');
+              okDiv.style.cssText = 'font-size:11px;color:#86efac;font-weight:700;';
+              okDiv.textContent = '완벽합니다! 반례(위반) 기록이 없습니다.';
+              vl.appendChild(okDiv);
+            } else {
+              state.violations.forEach((v) => {
+                const item = document.createElement('div');
+                item.className = 'vlog-item';
+                item.textContent = `[${v.time}] ${v.label}`;
+                vl.appendChild(item);
+              });
+            }
+          }
+
+          if ($('saveRankForm')) $('saveRankForm').classList.remove('hidden');
+          if ($('savedBanner')) $('savedBanner').classList.add('hidden');
+          if ($('nickInput')) $('nickInput').value = '';
+          renderInlineRanks();
+          if ($('resultModal')) $('resultModal').classList.remove('hidden');
+          setTimeout(() => { if ($('nickInput')) $('nickInput').focus(); }, 100);
+          updateUI();
+        }
+
+        function enterPractice() {
+          resetAll();
+          state.phase = 'practice';
+          if ($('resultModal')) $('resultModal').classList.add('hidden');
+          if ($('pauseModal')) $('pauseModal').classList.add('hidden');
+          if ($('carSelectModal')) $('carSelectModal').classList.add('hidden');
+          updateUI();
+          showToast('🧪 연습모드입니다. 상황 테스트 표로 자유롭게 테스트하세요.', 'info');
+        }
+
+        // ==================== 조건 판정 엔진 ====================
+        function getActiveConds() {
+          const r = getRoad();
+          const nightOn = isNightClock(state.clockHours);
+          const rainOn = state.env.rainLevel > 0.45;
+          return {
+            night: nightOn,
+            notNight: !nightOn,
+            rain: rainOn,
+            notRain: !rainOn,
+            red: !!(state.trafficLight && state.trafficLight.state === 'red' && state.trafficLight.y > -40 && state.trafficLight.y < r.carY + 35),
+            obstacle: state.obstacles.some((o) => !o.hit && o.y > -40 && o.y < r.carY + 35),
+            pedestrian: !!(state.crosswalk && !state.crosswalk.hit && !state.crosswalk.cleared && state.crosswalk.y > -40 && state.crosswalk.y < r.carY + 35)
+          };
+        }
+
+        function isActOk(ak) {
+          if (ak === 'light') return isLightWorking();
+          if (ak === 'lightOff') return !state.car.lights;
+          if (ak === 'wiper') return state.car.wipers;
+          if (ak === 'wiperOff') return !state.car.wipers;
+          if (ak === 'horn') return state.car.hornTimer > 0;
+          if (ak === 'stop') return state.car.speed <= 2;
+          return false;
+        }
+
+        function updatePills(act) {
+          if ($('spNight')) $('spNight').classList.toggle('on-p', act.night);
+          if ($('spNotNight')) $('spNotNight').classList.toggle('on-neg', act.notNight);
+          if ($('spRain')) $('spRain').classList.toggle('on-p', act.rain);
+          if ($('spNotRain')) $('spNotRain').classList.toggle('on-neg', act.notRain);
+          if ($('spRed')) $('spRed').classList.toggle('on-p', act.red);
+          if ($('spObs')) $('spObs').classList.toggle('on-p', act.obstacle);
+          if ($('spPed')) $('spPed').classList.toggle('on-p', act.pedestrian);
+
+          const sqL = $('sqLight');
+          if (sqL) {
+            if (isLightBroken()) {
+              sqL.textContent = '라이트(고장)';
+              sqL.className = 's-pill on-err';
+            } else {
+              sqL.textContent = '라이트(Q)';
+              sqL.className = `s-pill${state.car.lights ? ' on-q' : ''}`;
+            }
+          }
+          if ($('sqWiper')) $('sqWiper').classList.toggle('on-q', state.car.wipers);
+          if ($('sqHorn')) $('sqHorn').classList.toggle('on-q', state.car.hornTimer > 0);
+          if ($('sqStop')) $('sqStop').classList.toggle('on-q', state.car.speed <= 2);
+
+          // 필요충분조건 칩
+          const lightIff = act.night === isLightWorking();
+          const wiperIff = act.rain === state.car.wipers;
+          if ($('iffLight')) $('iffLight').className = `iff-chip ${lightIff ? 'iff-ok' : 'iff-warn'}`;
+          if ($('iffWiper')) $('iffWiper').className = `iff-chip ${wiperIff ? 'iff-ok' : 'iff-warn'}`;
+
+          const cnt = (act.night ? 1 : 0) + (act.rain ? 1 : 0) + (act.red ? 1 : 0) + (act.obstacle ? 1 : 0) + (act.pedestrian ? 1 : 0);
+          if ($('badgeActive')) $('badgeActive').textContent = `⚡ 동시 명제 ${cnt}개 활성`;
+        }
+
+        function evaluateProps(dt, act) {
+          if (state.car.repairing) return;
+          let changed = false;
+
+          state.propositions.forEach((p) => {
+            if (!p.enabled) return;
+            if (p.cd > 0) p.cd -= dt;
+
+            if (p.condKey === 'red' && p.actKey === 'stop') {
+              const tl = state.trafficLight;
+              if (!tl) { if (p.status !== 'wait') { p.status = 'wait'; changed = true; } return; }
+              if (tl.violated) { if (p.status !== 'fail') { p.status = 'fail'; changed = true; } return; }
+              if (tl.rewarded || (tl.state === 'red' && tl.waiting)) { if (p.status !== 'ok') { p.status = 'ok'; changed = true; } }
+              return;
+            }
+            if (p.condKey === 'obstacle' && p.actKey === 'horn') {
+              if (state.obstacles.length === 0 && p.status !== 'wait') { p.status = 'wait'; changed = true; }
+              return;
+            }
+            if (p.condKey === 'pedestrian' && p.actKey === 'stop') {
+              const cw = state.crosswalk;
+              if (!cw && p.status !== 'wait') { p.status = 'wait'; changed = true; }
+              else if (cw && cw.rewarded && p.status !== 'ok') { p.status = 'ok'; changed = true; }
+              return;
+            }
+
+            // 부정 행동 명제 (~밤 → ~라이트, ~비 → ~와이퍼): 5초 유예 + 어뷰징 방지
+            if (p.actKey === 'lightOff' || p.actKey === 'wiperOff') {
+              const pTrue = !!act[p.condKey];
+              if (!pTrue) {
+                if (p.status !== 'wait' || p.waitLabel !== '대기') {
+                  p.status = 'wait'; p.waitLabel = '대기'; changed = true;
+                }
+                p.grace = 0; p.rewarded = false; p.violatedInCycle = false; p.wasActive = false;
+                return;
+              }
+              const deviceOn = p.actKey === 'lightOff' ? state.car.lights : state.car.wipers;
+              if (!deviceOn) {
+                // 이미 꺼져 있으면 대기 (보상 X), 켜져 있다가 5초 내 껐을 때만 보상
+                if (p.wasActive && !p.violatedInCycle && !p.rewarded) {
+                  p.rewarded = true; p.tCount++; state.passed++;
+                  p.status = 'ok';
+                  const lbl = p.actKey === 'lightOff' ? '낮 라이트 소등' : '맑은날 와이퍼 정지';
+                  addScore(20, `명제 준수 (${lbl})`);
+                  playChime();
+                  changed = true;
+                } else if (!p.wasActive) {
+                  const wl = p.actKey === 'lightOff' ? '대기 (소등)' : '대기 (정지)';
+                  if (p.status !== 'wait' || p.waitLabel !== wl) {
+                    p.status = 'wait'; p.waitLabel = wl; changed = true;
+                  }
+                } else if (p.violatedInCycle && p.status !== 'wait') {
+                  p.status = 'wait'; p.waitLabel = '소등 완료'; changed = true;
+                }
+                p.grace = 0;
+                return;
+              } else {
+                p.wasActive = true;
+                p.grace += dt;
+                if (p.grace < NEG_GRACE_LIMIT) {
+                  p.status = 'grace';
+                  changed = true;
+                } else {
+                  if (p.status !== 'fail') { p.status = 'fail'; changed = true; }
+                  if (p.cd <= 0) {
+                    p.cd = 4.0;
+                    p.violatedInCycle = true;
+                    p.fCount++; state.failed++;
+                    const msg = p.actKey === 'lightOff' ? '낮 라이트 미소등 (5초 초과)' : '맑은날 와이퍼 미정지 (5초 초과)';
+                    logViolation(msg);
+                    addScore(-25, msg);
+                    playBuzzer();
+                    showToast(`⚠️ 반례 (p∧~q): ${msg} (-25점)`, 'warn');
+                    changed = true;
+                  }
+                }
+                return;
+              }
+            }
+
+            if (p.actKey === 'horn') {
+              const onFlag = !!act[p.condKey];
+              if (onFlag && !p.wasActive) {
+                p.wasActive = true; p.honked = state.car.hornTimer > 0;
+                if (p.honked) { p.status = 'ok'; p.tCount++; state.passed++; addScore(20, `명제 준수 (${COND_META[p.condKey].p})`); changed = true; }
+              } else if (!onFlag && p.wasActive) {
+                p.wasActive = false;
+                if (!p.honked) {
+                  p.status = 'fail'; p.fCount++; state.failed++;
+                  const msg = `${COND_META[p.condKey].p} 경적 미울림`;
+                  logViolation(msg); addScore(-25, msg); playBuzzer(); changed = true;
+                } else { p.status = 'wait'; changed = true; }
+                p.honked = false;
+              }
+              return;
+            }
+
+            const pTrue = !!act[p.condKey];
+            if (!pTrue) {
+              if (p.status !== 'wait') { p.status = 'wait'; changed = true; }
+              p.grace = 0; p.rewarded = false;
+              return;
+            }
+            if (isActOk(p.actKey)) {
+              p.grace = 0;
+              if (p.status !== 'ok') { p.status = 'ok'; changed = true; }
+              if (!p.rewarded) {
+                p.rewarded = true; p.tCount++; state.passed++;
+                addScore(20, `명제 준수 (${COND_META[p.condKey].p})`);
+                playChime(); changed = true;
+              }
+            } else {
+              p.grace += dt;
+              if (p.grace < 2.0) {
+                if (p.status !== 'grace') { p.status = 'grace'; changed = true; }
+                changed = true;
+              } else {
+                if (p.status !== 'fail') { p.status = 'fail'; changed = true; }
+                if (p.cd <= 0) {
+                  p.cd = 3.0; p.fCount++; state.failed++;
+                  let msg = `명제 위반 (${COND_META[p.condKey].p})`;
+                  if (p.actKey === 'light') {
+                    msg = isLightBroken() ? '차체 파손(Lv.3) 헤드라이트 고장! [U] 수리 필요' : '라이트 미점등';
+                  } else if (p.actKey === 'wiper') {
+                    msg = '와이퍼 미작동';
+                  }
+                  logViolation(msg); addScore(-25, msg); playBuzzer();
+                  showToast(`⚠️ 반례 (p∧~q): ${msg} (-25점)`, 'warn');
+                  changed = true;
+                }
+              }
+            }
+          });
+          if (changed) renderProps();
+        }
+
+        // ==================== 업데이트 ====================
+        function updateParticles(dt, pxPerSec) {
+          for (let i = state.skids.length - 1; i >= 0; i--) { const s = state.skids[i]; s.y += pxPerSec * dt; s.alpha -= dt * 0.45; if (s.alpha <= 0 || s.y > viewH + 40) state.skids.splice(i, 1); }
+          for (let i = state.sparks.length - 1; i >= 0; i--) { const p = state.sparks[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.alpha -= dt * 3.2; if (p.alpha <= 0) state.sparks.splice(i, 1); }
+          for (let i = state.smokes.length - 1; i >= 0; i--) { const p = state.smokes[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 7; p.alpha -= dt * 0.85; if (p.alpha <= 0) state.smokes.splice(i, 1); }
+          for (let i = state.dusts.length - 1; i >= 0; i--) { const p = state.dusts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 9; p.alpha -= dt * 1.6; if (p.alpha <= 0) state.dusts.splice(i, 1); }
+          for (let i = state.hornWaves.length - 1; i >= 0; i--) { const h = state.hornWaves[i]; h.r += dt * 155; h.alpha -= dt * 1.85; if (h.alpha <= 0) state.hornWaves.splice(i, 1); }
+          for (let i = state.popups.length - 1; i >= 0; i--) { const p = state.popups[i]; p.y += p.vy * dt; p.life -= dt; p.alpha = Math.max(0, Math.min(1, p.life / 0.55)); if (p.life <= 0) state.popups.splice(i, 1); }
+          for (let i = state.splashes.length - 1; i >= 0; i--) { const s = state.splashes[i]; s.r += dt * 22; s.alpha -= dt * 2.2; if (s.alpha <= 0) state.splashes.splice(i, 1); }
+
+          // 결정론적 경적 파동 큐
+          for (let i = state.hornQueue.length - 1; i >= 0; i--) {
+            state.hornQueue[i].delay -= dt;
+            if (state.hornQueue[i].delay <= 0) {
+              state.hornWaves.push({ x: laneToX(state.car.lane), y: getRoad().carY - 30, r: 16, alpha: 0.8 });
+              state.hornQueue.splice(i, 1);
+            }
+          }
+        }
+
+        function updateFlyingPed(dt) {
+          const fp = state.flyingPed;
+          if (!fp) return;
+          fp.x += fp.vx * dt; fp.y += fp.vy * dt; fp.z += fp.vz * dt; fp.vz -= 680 * dt; fp.angle += fp.vAngle * dt;
+          if (fp.z <= 0) {
+            fp.z = 0;
+            if (Math.abs(fp.vz) > 55 && fp.bounces < 2) {
+              fp.vz = -fp.vz * 0.42; fp.vx *= 0.65; fp.vy *= 0.65; fp.vAngle *= 0.6; fp.bounces++;
+              spawnDust(fp.x, fp.y, 10);
+            } else {
+              fp.vz = 0; fp.vx *= Math.pow(0.08, dt); fp.vy *= Math.pow(0.08, dt); fp.vAngle *= Math.pow(0.06, dt);
+            }
+          }
+        }
+
+        function scrollWorldEntities(px) {
+          if (state.trafficLight) state.trafficLight.y += px;
+          if (state.crosswalk) state.crosswalk.y += px;
+          state.obstacles.forEach((o) => { o.y += px; });
+          state.deers.forEach((d) => { d.y += px; });
+        }
+
+        function update(dt) {
+          if (state.toastTimer > 0) {
+            state.toastTimer -= dt;
+            if (state.toastTimer <= 0 && $('toastBanner')) $('toastBanner').classList.add('hidden');
+          }
+          if (state.phase === 'gameover' || state.phase === 'paused') return;
+          if (state.hitStop > 0) { state.hitStop -= dt; return; }
+
+          const r = getRoad();
+          const c = state.car;
+          if (c.shineRing > 0) c.shineRing = Math.max(0, c.shineRing - dt * 1.35);
+
+          // 24시간 시각 및 <10초 밤/비 타이머
+          if (state.env.nightRemain > 0) {
+            state.env.nightRemain -= dt;
+            if (state.env.nightRemain <= 0) {
+              state.env.nightRemain = 0;
+              state.clockHours = 6.5; // 낮 복귀
+              state.nextNightTimer = nextNightDelay();
+              if (c.lights) showToast('☀️ 날이 밝았습니다! 5초 안에 [Q] 라이트를 끄세요.', 'info');
+              else showToast('☀️ 날이 밝았습니다! (06:30 낮)', 'ok');
+            }
+          } else if (state.phase === 'playing') {
+            state.clockHours = (state.clockHours + dt * 0.08) % 24;
+            if (isNightClock(state.clockHours)) state.clockHours = 6.6;
+          }
+
+          if (state.env.rainRemain > 0) {
+            state.env.rainRemain -= dt;
+            if (state.env.rainRemain <= 0) {
+              clearRainNow();
+              state.nextRainTimer = nextRainDelay();
+            }
+          }
+
+          // 업그레이드 B: 빠르고 선명한 낮 <-> 해질녘 <-> 밤 전환 (~1.2/s)
+          const targetNight = getTargetNightForClock(state.clockHours);
+          const ns = 1.2;
+          if (state.env.nightLevel < targetNight) state.env.nightLevel = Math.min(targetNight, state.env.nightLevel + ns * dt);
+          else if (state.env.nightLevel > targetNight) state.env.nightLevel = Math.max(targetNight, state.env.nightLevel - ns * dt);
+
+          const rs = 0.85;
+          if (state.env.rainLevel < state.env.targetRain) state.env.rainLevel = Math.min(state.env.targetRain, state.env.rainLevel + rs * dt);
+          else if (state.env.rainLevel > state.env.targetRain) state.env.rainLevel = Math.max(state.env.targetRain, state.env.rainLevel - rs * dt);
+
+          // dt 독립 빗방울 이동
+          if (state.env.rainLevel > 0.02) {
+            for (let i = 0; i < state.rainDrops.length; i++) {
+              const d = state.rainDrops[i];
+              d.y = (d.y + d.spd * 1.92 * dt) % 1;
+            }
+          }
+
+          // 와이퍼 애니메이션 + 앞유리 물방울
+          if (c.wipers) {
+            c.wiperPhase += dt * 6.0;
+            const dir = Math.cos(c.wiperPhase) >= 0 ? 1 : -1;
+            if (dir !== c.lastWiperDir) { c.lastWiperDir = dir; playWiperSwoosh(); }
+          }
+          state.windshieldDrops.forEach((d) => {
+            if (c.wipers) d.alpha = Math.max(0, d.alpha - dt * 5.2);
+            else if (state.env.rainLevel > 0.1) d.alpha = Math.min(0.65 * state.env.rainLevel, d.alpha + dt * 0.4);
+            else d.alpha = Math.max(0, d.alpha - dt * 0.9);
+          });
+          if (state.env.rainLevel > 0.18 && Math.random() < 0.25 * state.env.rainLevel) {
+            state.splashes.push({ x: r.left + Math.random() * r.roadW, y: Math.random() * viewH, r: 1, alpha: 0.45 * state.env.rainLevel });
+          }
+
+          if (state.phase === 'countdown') {
+            state.cdTimer += dt;
+            updateCountdown(state.cdTimer);
+            updateParticles(dt, 0);
+            if (state.cdTimer >= 3.25) {
+              state.phase = 'playing';
+              c.speed = 42;
+              updateUI();
+              showToast(`🚗 출발! [${getModeLabel()}]`, 'ok');
+            }
+            return;
+          }
+
+          if (state.phase === 'crash_anim') {
+            if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
+            c.speed = Math.max(0, c.speed - 110 * dt);
+            const px = c.speed * 3.1;
+            state.roadOffset = (state.roadOffset + px * dt) % 60;
+            state.cityOffset = (state.cityOffset + px * dt) % 240;
+            scrollWorldEntities(px * dt);
+            updateFlyingPed(dt);
+            updateParticles(dt, px);
+            state.crashTimer -= dt;
+            if (state.crashTimer <= 0) finishDrive('ped', '횡단보도 보행자와 충돌하여 GAME OUT 처리되었습니다.');
+            return;
+          }
+
+          if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
+          if (state.flyingPed) {
+            updateFlyingPed(dt);
+            if (state.flyingPed.y < -120 || state.flyingPed.y > viewH + 220) state.flyingPed = null;
+          }
+
+          if (state.phase === 'playing') {
+            state.elapsed += dt;
+            if (state.mode === 'timeattack' || state.mode === 'ranking') {
+              state.timeLeft = Math.max(0, state.timeLeft - dt);
+              const sc = Math.ceil(state.timeLeft);
+              if (sc <= 10 && sc < state.lastTaSec && sc > 0) { state.lastTaSec = sc; playTone(720, 0.06, 'sine', 0.08); }
+              if (state.timeLeft <= 0) { finishDrive('timeup'); return; }
+            }
+          }
+
+          // 3초 차량 수리 진행 (도로 객체 스크롤 동기화)
+          if (c.repairing) {
+            c.speed = Math.max(0, c.speed - 95 * dt);
+            c.repairTimer = Math.max(0, c.repairTimer - dt);
+            const progress = 1 - c.repairTimer / REPAIR_DURATION;
+            c.visualDent = c.repairStartDent * (1 - progress);
+            c.repairTapTimer -= dt;
+            if (c.repairTapTimer <= 0) {
+              c.repairTapTimer = 0.46;
+              c.repairTapCount++;
+              playRepairTapSound(c.repairTapCount);
+              spawnRepairSparkles(laneToX(c.lane) + Math.sin(progress * Math.PI * 6) * 12, r.carY - 30, 6);
+            }
+            const px = c.speed * 3.1;
+            state.roadOffset = (state.roadOffset + px * dt) % 60;
+            state.cityOffset = (state.cityOffset + px * dt) % 240;
+            scrollWorldEntities(px * dt);
+            if (c.hornTimer > 0) c.hornTimer = Math.max(0, c.hornTimer - dt);
+            updateParticles(dt, px);
+            if (c.repairTimer <= 0) finishRepair();
+            return;
+          }
+
+          c.visualDent = lerp(c.visualDent, c.dentLevel, Math.min(1, dt * 10));
+
+          // 비오는 날 미끄러짐 물리
+          const wet = state.env.rainLevel > 0.25;
+          const steerDir = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+          if (wet && c.speed > 10) {
+            c.laneVel += steerDir * 10.5 * dt;
+            c.laneVel *= Math.pow(0.14, dt);
+            c.lane += c.laneVel * dt;
+            c.slipAngle = Math.max(-0.26, Math.min(0.26, c.laneVel * 0.085));
+            if (Math.abs(c.laneVel) > 0.55) {
+              const cx = laneToX(c.lane);
+              state.skids.push({ x: cx - 12, y: r.carY + 28, alpha: 0.42, wet: true });
+              state.skids.push({ x: cx + 12, y: r.carY + 28, alpha: 0.42, wet: true });
+            }
+          } else {
+            c.laneVel = steerDir * 3.9;
+            c.lane += c.laneVel * dt;
+            c.slipAngle = lerp(c.slipAngle, steerDir * 0.05, Math.min(1, dt * 12));
+          }
+          c.lane = Math.max(0, Math.min(LANE_COUNT - 1, c.lane));
+
+          const dmgPenalty = c.dentLevel >= 3 ? 12 : 0;
+          const maxNormal = 80 - dmgPenalty;
+          const maxBoost = 115 - dmgPenalty;
+          const braking = state.input.brake;
+          const boosting = state.input.boost && !braking;
+          const brakeDecel = wet ? 46 : 72;
+
+          if (braking) {
+            c.speed = Math.max(0, c.speed - brakeDecel * dt);
+          } else if (boosting) {
+            c.speed = Math.min(maxBoost, c.speed + 85 * dt);
+            if (Math.random() < 0.45) {
+              const cx = laneToX(c.lane);
+              state.sparks.push({ x: cx + (Math.random() < 0.5 ? -10 : 10), y: r.carY + 38, vx: (Math.random() - 0.5) * 22, vy: 85 + Math.random() * 65, size: 1.5, color: Math.random() < 0.5 ? '#fde047' : '#fb923c', alpha: 0.9 });
+            }
+          } else if (state.input.accel) {
+            c.speed = Math.min(maxNormal, c.speed + 55 * dt);
+          } else {
+            if (c.speed > maxNormal) c.speed = Math.max(maxNormal, c.speed - 45 * dt);
+            else c.speed = Math.max(0, c.speed - 14 * dt);
+          }
+
+          if (boosting && c.speed > 85) {
+            state.boostTimer += dt;
+            if (state.boostTimer >= 1.2) { state.boostTimer = 0; addScore(15, '부스트 질주'); }
+          } else {
+            state.boostTimer = 0;
+          }
+
+          const pxPerSec = c.speed * 3.1;
+          state.roadOffset = (state.roadOffset + pxPerSec * dt) % 60;
+          state.cityOffset = (state.cityOffset + pxPerSec * dt) % 240;
+          if (c.hornTimer > 0) c.hornTimer = Math.max(0, c.hornTimer - dt);
+
+          if (c.visualDent > 1.2 && Math.random() < c.visualDent * 0.1) {
+            state.smokes.push({ x: laneToX(c.lane) + (Math.random() - 0.5) * 16, y: r.carY - 28, vx: (Math.random() - 0.5) * 18, vy: -34 - Math.random() * 26, r: 3.2 + Math.random() * 3.4, alpha: c.visualDent > 2.2 ? 0.72 : 0.42 });
+          }
+
+          // 공식 주행 자동 이벤트 & 비/밤 비겹침 스케줄러
+          if (state.phase === 'playing') {
+            state.eventTimer -= dt;
+            if (state.eventTimer <= 0) {
+              if (state.mode === 'difficulty' || state.mode === 'ranking') spawnDiffWave();
+              else spawnClassicEvent();
+            }
+
+            if (state.mode === 'normal' || state.mode === 'timeattack') {
+              if (state.env.nightRemain <= 0 && state.env.rainRemain <= 0) {
+                state.nextNightTimer -= dt;
+                if (state.nextNightTimer <= 0) {
+                  startNight();
+                  state.nextNightTimer = nextNightDelay();
+                }
+              }
+              if (state.env.rainRemain <= 0 && state.env.nightRemain <= 0 && !isNightClock(state.clockHours)) {
+                state.nextRainTimer -= dt;
+                if (state.nextRainTimer <= 0) {
+                  startRain();
+                  state.nextRainTimer = nextRainDelay();
+                }
+              }
+            }
+
+            // 고라니 스릴 스폰 타이머
+            state.deerTimer -= dt;
+            if (state.deerTimer <= 0) {
+              spawnDeer();
+              const brisk = state.mode === 'ranking' || (state.mode === 'difficulty' && state.diff === 'hard');
+              state.deerTimer = brisk ? (5.5 + Math.random() * 4.5) : (6.5 + Math.random() * 6.0);
+            }
+          }
+
+          const carX = laneToX(c.lane);
+
+          // 1) 빨간불
+          if (state.trafficLight) {
+            const tl = state.trafficLight;
+            tl.y += pxPerSec * dt;
+            const stopY = tl.y + 30;
+            const frontY = r.carY - 37;
+            if (tl.state === 'red' && !tl.violated) {
+              if (frontY < stopY - 6 && c.speed > 2) {
+                tl.violated = true; tl.waiting = false;
+                if (hasProp('red', 'stop')) {
+                  playBuzzer(); state.shake = Math.max(state.shake, 0.2);
+                  state.failed++; logViolation('빨간불 신호 위반'); addScore(-25, '빨간불 신호 위반');
+                  showToast('🚨 빨간불 신호 위반! (거짓 F, p∧~q) -25점', 'warn');
+                  state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'red' && p.actKey === 'stop') { p.status = 'fail'; p.fCount++; } });
+                  renderProps();
+                }
+              } else if (stopY > 10 && stopY <= frontY + 14 && c.speed <= 2) {
+                tl.waiting = true;
+                tl.timer = Math.max(0, tl.timer - dt);
+                const si = Math.ceil(tl.timer);
+                if (si < tl.lastSec && si > 0) { tl.lastSec = si; playTone(660, 0.05, 'sine', 0.08); }
+                if (tl.timer <= 0) {
+                  tl.state = 'green'; tl.waiting = false; playChime();
+                  if (!tl.rewarded && hasProp('red', 'stop')) {
+                    tl.rewarded = true; state.passed++; addScore(30, '빨간불 안전 정지');
+                    state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'red' && p.actKey === 'stop') { p.status = 'ok'; p.tCount++; } });
+                    renderProps();
+                  }
+                  showToast('🟢 초록불 전환! 안전하게 출발하세요.', 'ok');
+                }
+              }
+            }
+            if (tl.y > viewH + 140) state.trafficLight = null;
+          }
+
+          // 2) 보행자
+          if (state.crosswalk) {
+            const cw = state.crosswalk;
+            cw.y += pxPerSec * dt;
+            if (!cw.hit && !cw.cleared) {
+              cw.phase += dt * 9.5;
+              cw.pedX += cw.pedDir * 66 * dt;
+              if (cw.y > 20 && cw.y < r.carY - 32 && c.speed <= 2) cw.waited = true;
+              if (cw.pedX < r.left - 14 || cw.pedX > r.left + r.roadW + 14) {
+                cw.cleared = true;
+                if (cw.waited && !cw.rewarded && hasProp('pedestrian', 'stop')) {
+                  cw.rewarded = true; state.passed++; addScore(25, '보행자 안전 정지'); playChime();
+                  state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'pedestrian' && p.actKey === 'stop') { p.status = 'ok'; p.tCount++; } });
+                  renderProps();
+                }
+              } else if (c.speed > 4 && Math.abs(cw.y - r.carY) < 38 && Math.abs(cw.pedX - carX) < 28) {
+                triggerPedHit(cw, carX, r.carY);
+                return;
+              }
+            }
+            if (cw.y > viewH + 140) state.crosswalk = null;
+          }
+
+          // 3) 장애물
+          const hasObsHorn = hasProp('obstacle', 'horn');
+          for (let i = state.obstacles.length - 1; i >= 0; i--) {
+            const o = state.obstacles[i];
+            o.y += pxPerSec * dt;
+            const missHorn = () => {
+              if (hasObsHorn && !o.horned && !o.judged) {
+                o.judged = true; state.failed++;
+                logViolation('장애물 경적 미울림'); addScore(-25, '장애물 경적 미울림');
+                playBuzzer(); showToast('⚠️ 반례 (p∧~q): 장애물 경적 미울림 (-25점)', 'warn');
+                state.propositions.forEach((p) => { if (p.enabled && p.condKey === 'obstacle' && p.actKey === 'horn') { p.status = 'fail'; p.fCount++; } });
+                renderProps();
+              }
+            };
+            if (!o.hit) {
+              const ox = laneToX(o.lane);
+              if (Math.abs(o.y - r.carY) < 42 && Math.abs(ox - carX) < 34) {
+                o.hit = true;
+                const newLvl = applyCarDent(1, ox, carX);
+                state.shake = Math.max(state.shake, 0.36);
+                spawnSparks(carX, r.carY - 30, 18);
+                c.speed = Math.max(0, c.speed * 0.42);
+                logViolation(`장애물 충돌 (Lv.${newLvl})`);
+                addScore(-30, `찌그러짐! (Lv.${newLvl})`);
+                showToast(`💥 장애물 충돌! 차체 Lv.${newLvl} · [U] 키로 수리하세요.`, 'warn');
+                missHorn();
+              } else if (o.y > r.carY + 45) missHorn();
+            }
+            if (o.y > viewH + 120) state.obstacles.splice(i, 1);
+          }
+
+          // 4) 초고속 고라니 업데이트
+          for (let i = state.deers.length - 1; i >= 0; i--) {
+            const d = state.deers[i];
+            d.y += pxPerSec * dt;
+            d.anim += dt * 26;
+
+            if (d.phase === 'warn') {
+              d.warnTimer -= dt;
+              if (d.warnTimer <= 0) d.phase = 'sprint';
+            } else if (d.phase === 'sprint') {
+              // 도로 중앙 부근에서 한 번 더 가속 돌진
+              const midX = r.left + r.roadW * 0.5;
+              if (!d.lungeDone && Math.abs(d.x - midX) < r.roadW * 0.25) {
+                d.lungeDone = true;
+                d.speed = d.baseSpeed * 1.24;
+              }
+              d.trail.push({ x: d.x, y: d.y, alpha: 0.42 });
+              if (d.trail.length > 5) d.trail.shift();
+
+              d.x += d.dir * d.speed * dt;
+              d.y += d.diagVy * dt;
+              if (Math.random() < 0.45) {
+                state.dusts.push({ x: d.x - d.dir * 12, y: d.y + 8, vx: -d.dir * 40, vy: -12, r: 3.2, alpha: 0.55 });
+              }
+            } else if (d.phase === 'flee') {
+              d.x += d.dir * d.baseSpeed * 1.45 * dt;
+              d.y -= 110 * dt;
+            }
+
+            d.trail.forEach((tr) => { tr.alpha = Math.max(0, tr.alpha - dt * 2.6); });
+
+            if (!d.hit && d.phase === 'sprint') {
+              if (Math.abs(d.y - r.carY) < 38 && Math.abs(d.x - carX) < 34) {
+                d.hit = true;
+                d.phase = 'flee';
+                d.dir = d.x >= carX ? 1 : -1;
+                const newLvl = applyCarDent(1, d.x, carX);
+                state.shake = Math.max(state.shake, 0.45);
+                state.hitStop = 0.06;
+                spawnSparks(carX, r.carY - 28, 22);
+                spawnDust(d.x, d.y, 12);
+                c.speed = Math.max(0, c.speed * 0.42);
+                logViolation(`고라니 충돌 (Lv.${newLvl})`);
+                addScore(-35, `고라니 충돌! (Lv.${newLvl})`);
+                showToast(`🦌 고라니와 충돌! -35점 · 차체 Lv.${newLvl} ([U] 수리)`, 'warn');
+              }
+            }
+
+            if (d.y > viewH + 140 || d.x < r.left - 180 || d.x > r.left + r.roadW + 180) {
+              state.deers.splice(i, 1);
+            }
+          }
+
+          updateParticles(dt, pxPerSec);
+          const act = getActiveConds();
+          updatePills(act);
+          evaluateProps(dt, act);
+        }
+
+        // ==================== 렌더링 ====================
+        function drawCityAndNature(r, h, nl, now) {
+          const leftSide = r.left;
+          const rightSide = r.left + r.roadW;
+          let idx = 0;
+
+          for (let y = -240 + state.cityOffset; y < h + 240; y += 240) {
+            const defL = NEON_DEFS[(idx * 2) % NEON_DEFS.length];
+            const defR = NEON_DEFS[(idx * 2 + 1) % NEON_DEFS.length];
+            idx++;
+
+            // 가로등
+            [leftSide - 14, rightSide + 14].forEach((lx) => {
+              ctx.fillStyle = nl < 0.4 ? '#94a3b8' : '#475569';
+              ctx.beginPath(); ctx.arc(lx, y + 60, 4.5, 0, Math.PI * 2); ctx.fill();
+              if (nl > 0.25) {
+                const ga = Math.min(0.68, (nl - 0.25) * 0.9);
+                const g = ctx.createRadialGradient(lx, y + 60, 2, lx, y + 60, 62);
+                g.addColorStop(0, `rgba(254, 240, 138, ${ga})`);
+                g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(lx, y + 60, 62, 0, Math.PI * 2); ctx.fill();
+              }
+            });
+
+            // 낮에 생생한 가로수 + 건물
+            const drawSideBlock = (isLeft, by, def) => {
+              const avail = isLeft ? leftSide : (viewW - rightSide);
+              if (avail <= 55) return;
+              const bw = Math.min(114, avail - 28);
+              const bx = isLeft ? (leftSide - 26 - bw) : (rightSide + 26);
+
+              // 낮 그림자
+              if (nl < 0.45) {
+                ctx.fillStyle = `rgba(15, 23, 42, ${0.22 * (1 - nl * 2)})`;
+                drawRoundRect(ctx, bx + 7, by + 7, bw, 118, 6);
+                ctx.fill();
+              }
+
+              // 건물 지붕 (낮: 밝은 콘크리트 #cbd5e1 / #94a3b8, 밤: 어두운 #0b1220)
+              ctx.fillStyle = nl < 0.5
+                ? lerpRgb([203, 213, 225], [120, 86, 98], nl * 2)
+                : lerpRgb([120, 86, 98], [11, 18, 32], (nl - 0.5) * 2);
+              ctx.strokeStyle = nl < 0.5 ? '#64748b' : '#1e293b';
+              ctx.lineWidth = 1.5;
+              drawRoundRect(ctx, bx, by, bw, 118, 6);
+              ctx.fill(); ctx.stroke();
+
+              // 창문 (낮: 하늘 반사, 밤: 따뜻한 노란 불빛)
+              for (let wy = by + 54; wy < by + 106; wy += 18) {
+                for (let wx = bx + 10; wx < bx + bw - 14; wx += 20) {
+                  if (nl < 0.45) {
+                    ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+                    ctx.fillRect(wx, wy, 10, 9);
+                  } else if (((Math.floor(wx + wy) + idx) % 3) !== 0) {
+                    ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(0.92, (nl - 0.35) * 1.4)})`;
+                    ctx.fillRect(wx, wy, 10, 9);
+                  }
+                }
+              }
+
+              // 가로수 캐노피
+              const tx = isLeft ? (leftSide - 38) : (rightSide + 38);
+              const ty = by + 158;
+              ctx.fillStyle = nl < 0.5 ? lerpRgb([22, 163, 74], [60, 72, 54], nl * 2) : lerpRgb([60, 72, 54], [6, 20, 14], (nl - 0.5) * 2);
+              ctx.beginPath(); ctx.arc(tx, ty, 17, 0, Math.PI * 2); ctx.fill();
+              if (nl < 0.35) {
+                ctx.fillStyle = '#4ade80';
+                ctx.beginPath(); ctx.arc(tx - 4, ty - 4, 8, 0, Math.PI * 2); ctx.fill();
+              }
+
+              drawShopSign(isLeft ? (bx + bw - 4) : (bx + 4), by + 16, bw - 10, 28, def, nl, now, isLeft ? 'left' : 'right', isLeft ? leftSide : rightSide);
+            };
+
+            drawSideBlock(true, y, defL);
+            drawSideBlock(false, y + 20, defR);
+          }
+        }
+
+        function drawShopSign(edgeX, y, w, h, def, nl, now, side, curbX) {
+          const sx = side === 'left' ? edgeX - w : edgeX;
+          if (nl < 0.35) {
+            // 낮: 무광 일반 간판 (네온 발광 없음)
+            ctx.save();
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            drawRoundRect(ctx, sx, y, w, h, 5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(def.text, sx + w / 2, y + h / 2 + 0.5);
+            ctx.restore();
+            return;
+          }
+
+          // 해질녘/밤: 네온 발광 + 도로 가장자리 컬러 빛 번짐
+          const intensity = Math.min(1, (nl - 0.3) / 0.5);
+          let flick = 1.0;
+          if (def.flicker && Math.sin(now * 0.017 + y) > 0.96) flick = 0.65;
+          const alpha = intensity * flick;
+          const spillX = side === 'left' ? curbX - 8 : curbX + 8;
+          const spill = ctx.createRadialGradient(spillX, y + h / 2, 4, spillX, y + h / 2, 66);
+          spill.addColorStop(0, def.color);
+          spill.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.save();
+          ctx.globalAlpha = 0.28 * alpha;
+          ctx.fillStyle = spill;
+          ctx.beginPath(); ctx.arc(spillX, y + h / 2, 66, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+          ctx.strokeStyle = def.color;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = def.color;
+          ctx.shadowBlur = 14 * alpha;
+          drawRoundRect(ctx, sx, y, w, h, 5);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(def.text, sx + w / 2, y + h / 2 + 0.5);
+          ctx.restore();
+        }
+
+        function drawDeer(d, r, now, overlayOnly) {
+          if (overlayOnly) {
+            if (d.phase === 'warn') {
+              const wx = d.dir > 0 ? r.left + 8 : r.left + r.roadW - 8;
+              const pulse = Math.sin(now * 0.045) > 0;
+              ctx.save();
+              ctx.fillStyle = pulse ? 'rgba(220, 38, 38, 0.96)' : 'rgba(234, 88, 12, 0.96)';
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 2;
+              const bw = 96, bh = 24;
+              const bx = d.dir > 0 ? wx : wx - bw;
+              drawRoundRect(ctx, bx, d.y - 12, bw, bh, 7);
+              ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#fef08a';
+              ctx.font = '900 11px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('⚠️🦌 급출몰!', bx + bw / 2, d.y);
+              ctx.restore();
+            }
+            return;
+          }
+
+          if (d.phase === 'warn') return;
+
+          // 모션 블러 잔상
+          d.trail.forEach((tr) => {
+            if (tr.alpha <= 0.04) return;
+            ctx.save();
+            ctx.globalAlpha = tr.alpha * 0.45;
+            ctx.translate(tr.x, tr.y);
+            ctx.scale(d.dir, 1);
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath(); ctx.ellipse(0, 0, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+
+          const hop = Math.abs(Math.sin(d.anim)) * 7;
+          const leg = Math.sin(d.anim) * 8;
+          ctx.save();
+          ctx.translate(d.x, d.y - hop);
+          ctx.scale(d.dir, 1);
+
+          // 그림자
+          ctx.fillStyle = 'rgba(0,0,0,0.38)';
+          ctx.beginPath(); ctx.ellipse(0, 12 + hop, 15, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+          // 빠르게 움직이는 다리
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-8, 4); ctx.lineTo(-10 - leg, 14);
+          ctx.moveTo(8, 4); ctx.lineTo(10 + leg, 14);
+          ctx.stroke();
+
+          // 몸통
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath(); ctx.ellipse(0, 0, 15, 8, -0.08, 0, Math.PI * 2); ctx.fill();
+
+          // 하얀 꼬리
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(-14, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+
+          // 목 & 머리
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.ellipse(13, -6, 6.5, 5, 0.25, 0, Math.PI * 2); ctx.fill();
+
+          // 귀
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath(); ctx.ellipse(10, -13, 2.2, 5, -0.35, 0, Math.PI * 2); ctx.fill();
+
+          // 밤에 반짝이는 눈
+          ctx.fillStyle = state.env.nightLevel > 0.4 ? '#bef264' : '#0f172a';
+          ctx.beginPath(); ctx.arc(16, -7, 1.8, 0, Math.PI * 2); ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawCar(x, y, now) {
+          const c = state.car;
+          const preset = CAR_PRESETS[state.selectedCarIdx] || CAR_PRESETS[0];
+          const vd = Math.max(0, Math.min(3, c.visualDent));
+          const repairBounce = c.repairing ? Math.abs(Math.sin(now * 0.014)) * 2.8 : 0;
+          const engineVibX = !c.repairing && vd > 2.2 && c.speed > 5 ? (Math.random() - 0.5) * 1.4 : 0;
+
+          ctx.save();
+          ctx.translate(x + engineVibX, y + repairBounce);
+          ctx.rotate(c.slipAngle);
+
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          drawRoundRect(ctx, -23, -34, 46, 76, 12); ctx.fill();
+
+          ctx.fillStyle = '#020617';
+          drawRoundRect(ctx, -24, -25, 6, 15, 2); ctx.fill();
+          drawRoundRect(ctx, 18, -25, 6, 15, 2); ctx.fill();
+          drawRoundRect(ctx, -24, 12, 6, 15, 2); ctx.fill();
+          drawRoundRect(ctx, 18, 12, 6, 15, 2); ctx.fill();
+
+          const body = ctx.createLinearGradient(-20, 0, 20, 0);
+          body.addColorStop(0, vd >= 2.2 ? preset.dmgSide : preset.side);
+          body.addColorStop(0.5, vd >= 2.2 ? preset.dmgMid : preset.mid);
+          body.addColorStop(1, vd >= 2.2 ? preset.dmgSide : preset.side);
+          ctx.fillStyle = body;
+
+          if (vd < 0.08) {
+            drawRoundRect(ctx, -20, -37, 40, 74, 11);
+          } else {
+            const dent = vd * 4.4;
+            const dL = (c.dentLeft > 0 ? c.dentLeft : 0.6) * (vd / 3) * 3.8;
+            const dR = (c.dentRight > 0 ? c.dentRight : 0.6) * (vd / 3) * 3.8;
+            ctx.beginPath();
+            ctx.moveTo(-20 + dL * 0.55, -31 + dL * 0.9);
+            ctx.lineTo(-10, -37 + dent * 0.95);
+            ctx.lineTo(1, -34 + dent * 0.55);
+            ctx.lineTo(10, -37 + dent * 1.15);
+            ctx.lineTo(20 - dR * 0.55, -31 + dR * 0.9);
+            ctx.lineTo(20, 28);
+            ctx.quadraticCurveTo(20, 37, 10, 37);
+            ctx.lineTo(-10, 37);
+            ctx.quadraticCurveTo(-20, 37, -20, 28);
+            ctx.closePath();
+          }
+          ctx.fill();
+
+          if (vd > 0.15) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, vd * 0.75);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-10, -32 + vd * 1.6); ctx.lineTo(-4, -22); ctx.lineTo(-9, -18);
+            if (vd > 1.1) { ctx.moveTo(6, -32 + vd * 1.4); ctx.lineTo(3, -21); ctx.lineTo(10, -16); }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (isLightWorking()) {
+            const flick = vd > 1.3 && Math.sin(now * 0.04) > 0.68 ? 0.45 : 1;
+            ctx.save();
+            ctx.globalAlpha = flick;
+            ctx.fillStyle = '#fef9c3'; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 14;
+            drawRoundRect(ctx, -17, -36 + vd * 1.2, 9, 4, 2); ctx.fill();
+            drawRoundRect(ctx, 8, -36 + vd * 1.5, 9, 4, 2); ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = '#0f172a'; drawRoundRect(ctx, -15, -17, 30, 18, 4); ctx.fill();
+          ctx.fillStyle = preset.roof; drawRoundRect(ctx, -14, 4, 28, 16, 4); ctx.fill();
+          ctx.fillStyle = '#0f172a'; drawRoundRect(ctx, -13, 22, 26, 8, 3); ctx.fill();
+
+          // 앞유리 내부 와이퍼
+          ctx.save();
+          drawRoundRect(ctx, -15, -17, 30, 18, 4);
+          ctx.clip();
+          const carWiperAngle = c.wipers ? (-Math.PI * 0.5 + Math.sin(c.wiperPhase) * 0.85) : (-Math.PI * 0.5 + 0.92);
+          [-8, 6].forEach((px) => {
+            ctx.save();
+            ctx.translate(px, -1);
+            ctx.rotate(carWiperAngle);
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -13.5); ctx.stroke();
+            ctx.restore();
+          });
+          ctx.restore();
+
+          ctx.fillStyle = state.input.brake ? '#ff2a2a' : '#7f1d1d';
+          if (state.input.brake) { ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 12; }
+          ctx.fillRect(-16, 34, 9, 3.5); ctx.fillRect(7, 34, 9, 3.5);
+          ctx.shadowBlur = 0;
+
+          if (c.shineRing > 0) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(74, 222, 128, ${c.shineRing})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 26 + (1 - c.shineRing) * 34, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        function drawRepairOverlay(carX, carY, now) {
+          const c = state.car;
+          if (!c.repairing) return;
+          const progress = Math.max(0, Math.min(1, 1 - c.repairTimer / REPAIR_DURATION));
+          const sweepX = Math.sin(progress * Math.PI * 6) * 14;
+          const wrenchRot = Math.sin(now * 0.018) * 0.55 - 0.35;
+
+          ctx.save();
+          ctx.translate(carX + sweepX, carY - 34 + Math.sin(now * 0.025) * 3);
+          ctx.rotate(wrenchRot);
+          ctx.font = '24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 10;
+          ctx.fillText('🔧', 0, 0);
+          ctx.restore();
+
+          const bw = 176, bh = 38;
+          const bx = carX - bw / 2;
+          const by = carY - 90;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          drawRoundRect(ctx, bx, by, bw, bh, 9);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 11.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`🔧 수리 중... ${c.repairTimer.toFixed(1)}s`, bx + bw / 2, by + 16);
+          ctx.fillStyle = '#1e293b';
+          drawRoundRect(ctx, bx + 12, by + 24, bw - 24, 7, 4);
+          ctx.fill();
+          const barG = ctx.createLinearGradient(bx + 12, 0, bx + bw - 12, 0);
+          barG.addColorStop(0, '#f59e0b');
+          barG.addColorStop(1, '#4ade80');
+          ctx.fillStyle = barG;
+          drawRoundRect(ctx, bx + 12, by + 24, Math.max(6, (bw - 24) * progress), 7, 4);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawPed(x, y, phase, dir, jacket) {
+          const swing = Math.sin(phase) * 5.5;
+          ctx.save();
+          ctx.translate(x, y);
+          if (dir < 0) ctx.scale(-1, 1);
+          ctx.fillStyle = 'rgba(0,0,0,0.38)';
+          ctx.beginPath(); ctx.ellipse(0, 7, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.ellipse(swing, 6, 4, 2.5, 0, 0, Math.PI * 2); ctx.ellipse(-swing, -4, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-2, -9); ctx.lineTo(-2 - swing * 0.9, -12); ctx.moveTo(-2, 9); ctx.lineTo(-2 + swing * 0.9, 12); ctx.stroke();
+          ctx.fillStyle = jacket || '#f43f5e';
+          drawRoundRect(ctx, -6, -10, 12, 20, 5); ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(1, 0, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawFlyingPed(fp) {
+          const sh = Math.max(0.4, 1 - fp.z / 260);
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath(); ctx.ellipse(fp.x, fp.y + 8, 12 * sh, 5.5 * sh, 0, 0, Math.PI * 2); ctx.fill();
+          const sc = 1 + fp.z / 150;
+          ctx.save();
+          ctx.translate(fp.x, fp.y - fp.z * 0.68);
+          ctx.rotate(fp.angle);
+          ctx.scale(sc, sc);
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-11, 11); ctx.moveTo(4, 0); ctx.lineTo(11, 11); ctx.moveTo(-5, -5); ctx.lineTo(-13, -11); ctx.moveTo(5, -5); ctx.lineTo(13, -11); ctx.stroke();
+          ctx.fillStyle = fp.jacket || '#f43f5e';
+          drawRoundRect(ctx, -6, -8, 12, 14, 4); ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(0, -13, 5.8, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function draw() {
+          if (viewW <= 0 || viewH <= 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const w = viewW, h = viewH, r = getRoad();
+          const carX = laneToX(state.car.lane);
+          const nl = state.env.nightLevel;
+          const rl = state.env.rainLevel;
+          const now = performance.now();
+
+          ctx.save();
+          if (state.shake > 0) {
+            const mag = state.shake * 18;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+          }
+
+          // 업그레이드 B: 고대비 낮(#3d8b55 잔디) -> 해질녘 -> 칠흑 밤(#030612)
+          ctx.fillStyle = nl < 0.5
+            ? lerpRgb([61, 139, 85], [72, 42, 58], nl * 2)
+            : lerpRgb([72, 42, 58], [3, 6, 18], (nl - 0.5) * 2);
+          ctx.fillRect(0, 0, w, h);
+
+          // 밤 바깥 여백 별빛
+          if (nl > 0.6) {
+            const sa = (nl - 0.6) / 0.4;
+            state.stars.forEach((st) => {
+              const sx = st.side === 'L' ? st.rx * Math.max(10, r.left - 30) : (r.left + r.roadW + 30 + st.rx * Math.max(10, w - r.left - r.roadW - 30));
+              const tw = 0.45 + 0.55 * Math.sin(now * 0.004 + st.phase);
+              ctx.fillStyle = `rgba(226, 232, 240, ${sa * tw * 0.85})`;
+              ctx.beginPath(); ctx.arc(sx, st.ry * h, st.r, 0, Math.PI * 2); ctx.fill();
+            });
+          }
+
+          // 인도 (낮: 밝은 콘크리트 #cbd5e1, 밤: #0f172a)
+          ctx.fillStyle = nl < 0.5
+            ? lerpRgb([203, 213, 225], [116, 88, 96], nl * 2)
+            : lerpRgb([116, 88, 96], [15, 23, 42], (nl - 0.5) * 2);
+          ctx.fillRect(r.left - 24, 0, 24, h);
+          ctx.fillRect(r.left + r.roadW, 0, 24, h);
+
+          // 아스팔트 도로 (낮: 밝은 #576275, 밤: 어두운 #0a101d)
+          ctx.fillStyle = nl < 0.5
+            ? lerpRgb([87, 98, 117], [58, 52, 72], nl * 2)
+            : lerpRgb([58, 52, 72], [10, 16, 29], (nl - 0.5) * 2);
+          ctx.fillRect(r.left, 0, r.roadW, h);
+
+          drawCityAndNature(r, h, nl, now);
+
+          state.splashes.forEach((s) => {
+            ctx.strokeStyle = `rgba(186, 230, 253, ${s.alpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
+          });
+
+          // 차선
+          ctx.fillStyle = nl > 0.65 ? 'rgba(226,232,240,0.72)' : '#ffffff';
+          ctx.fillRect(r.left - 3, 0, 4, h);
+          ctx.fillRect(r.left + r.roadW - 1, 0, 4, h);
+          ctx.lineWidth = 3;
+          ctx.setLineDash([28, 32]);
+          ctx.lineDashOffset = -state.roadOffset;
+          for (let i = 1; i < LANE_COUNT; i++) {
+            const lx = r.left + r.laneW * i;
+            ctx.strokeStyle = i === 2 ? (nl > 0.65 ? 'rgba(250,204,21,0.68)' : '#facc15') : (nl > 0.65 ? 'rgba(203,213,225,0.45)' : 'rgba(255,255,255,0.82)');
+            ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, h); ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          state.skids.forEach((s) => {
+            ctx.fillStyle = s.wet ? `rgba(186,230,253,${s.alpha})` : `rgba(8,12,22,${s.alpha})`;
+            ctx.fillRect(s.x - 3, s.y - 6, 6, 12);
+          });
+
+          if (state.crosswalk) {
+            const cw = state.crosswalk;
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+            const sw = r.roadW / 16;
+            for (let i = 0; i < 8; i++) ctx.fillRect(r.left + sw * (i * 2 + 0.5), cw.y - 24, sw, 48);
+            if (!cw.hit && !cw.cleared) drawPed(cw.pedX, cw.y, cw.phase, cw.pedDir, cw.jacket);
+          }
+
+          if (state.trafficLight) {
+            const tl = state.trafficLight;
+            ctx.fillStyle = 'rgba(248,250,252,0.96)';
+            ctx.fillRect(r.left + 4, tl.y + 30, r.roadW - 8, 7);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(r.left - 6, tl.y - 10, r.roadW + 16, 5);
+            const lx = r.left + r.roadW + 8;
+            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+            drawRoundRect(ctx, lx, tl.y - 36, 26, 62, 6); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(lx + 13, tl.y - 19, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = tl.state === 'red' ? '#ef4444' : '#3f1d1d';
+            if (tl.state === 'red') { ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 16; }
+            ctx.fill(); ctx.shadowBlur = 0;
+            ctx.beginPath(); ctx.arc(lx + 13, tl.y + 8, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = tl.state === 'green' ? '#22c55e' : '#143321';
+            if (tl.state === 'green') { ctx.shadowColor = '#22c55e'; ctx.shadowBlur = 16; }
+            ctx.fill(); ctx.shadowBlur = 0;
+
+            if (tl.state === 'red' && tl.waiting && tl.timer > 0) {
+              const bw = 212, bh = 42, bx = r.left + r.roadW / 2 - bw / 2, by = Math.max(58, tl.y - 62);
+              ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+              drawRoundRect(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#86efac'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText(`⏱️ 초록불 전환까지 ${tl.timer.toFixed(1)}초`, bx + bw / 2, by + 20);
+              ctx.fillStyle = '#1e293b'; drawRoundRect(ctx, bx + 14, by + 28, bw - 28, 7, 4); ctx.fill();
+              ctx.fillStyle = '#4ade80'; drawRoundRect(ctx, bx + 14, by + 28, Math.max(6, (bw - 28) * (1 - tl.timer / tl.max)), 7, 4); ctx.fill();
+            }
+          }
+
+          state.obstacles.forEach((o) => {
+            const ox = laneToX(o.lane);
+            ctx.save(); ctx.translate(ox, o.y);
+            if (o.hit) ctx.globalAlpha = 0.4;
+            ctx.fillStyle = '#f97316'; drawRoundRect(ctx, -25, -13, 50, 24, 5); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.fillRect(-15, -13, 9, 24); ctx.fillRect(6, -13, 9, 24);
+            if (!o.hit && o.y > -20 && o.y < r.carY + 45 && hasProp('obstacle', 'horn')) {
+              ctx.globalAlpha = 1;
+              if (o.horned) {
+                ctx.fillStyle = 'rgba(6,78,59,0.92)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.4;
+                drawRoundRect(ctx, -36, -37, 72, 19, 6); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#86efac'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('✓ 경적 완료', 0, -24);
+              } else {
+                ctx.fillStyle = 'rgba(124,45,18,0.92)'; ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.4;
+                drawRoundRect(ctx, -36, -37, 72, 19, 6); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fed7aa'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('📢 경적 (R)', 0, -24);
+              }
+            }
+            ctx.restore();
+          });
+
+          // 고라니 본체
+          state.deers.forEach((d) => drawDeer(d, r, now, false));
+
+          // 낮 햇살 쉬머 / 해질녘 노을 틴트
+          if (nl < 0.25) {
+            const sg = ctx.createLinearGradient(0, 0, 0, h * 0.35);
+            sg.addColorStop(0, `rgba(255, 251, 235, ${0.18 * (1 - nl / 0.25)})`);
+            sg.addColorStop(1, 'rgba(255, 251, 235, 0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(0, 0, w, h * 0.35);
+          } else if (nl < 0.72) {
+            const da = 1 - Math.abs(nl - 0.5) / 0.25;
+            const dg = ctx.createLinearGradient(0, 0, 0, h);
+            dg.addColorStop(0, `rgba(234, 88, 12, ${0.26 * Math.max(0, da)})`);
+            dg.addColorStop(0.6, `rgba(147, 51, 234, ${0.14 * Math.max(0, da)})`);
+            dg.addColorStop(1, 'rgba(15, 23, 42, 0.1)');
+            ctx.fillStyle = dg;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          drawCar(carX, r.carY, now);
+
+          // 업그레이드 B: 칠흑 밤 어둠 마스크 + 헤드라이트 컷아웃 빔
+          if (nl > 0.35 && nightCtx) {
+            const nightAmt = Math.min(1, (nl - 0.35) / 0.65);
+            nightCtx.clearRect(0, 0, w, h);
+            nightCtx.globalCompositeOperation = 'source-over';
+            nightCtx.fillStyle = `rgba(2, 6, 23, ${0.78 * nightAmt})`;
+            nightCtx.fillRect(0, 0, w, h);
+
+            nightCtx.globalCompositeOperation = 'destination-out';
+            // 차량 주변 최소 윤곽 확보
+            const halo = nightCtx.createRadialGradient(carX, r.carY, 10, carX, r.carY, 56);
+            halo.addColorStop(0, 'rgba(0,0,0,0.85)');
+            halo.addColorStop(1, 'rgba(0,0,0,0)');
+            nightCtx.fillStyle = halo;
+            nightCtx.beginPath(); nightCtx.arc(carX, r.carY, 56, 0, Math.PI * 2); nightCtx.fill();
+
+            // 헤드라이트 ON & 정상일 때 어둠을 강렬하게 가르는 광원 컷아웃
+            if (isLightWorking()) {
+              const len = 360;
+              const bg = nightCtx.createLinearGradient(carX, r.carY - 30, carX, r.carY - 30 - len);
+              bg.addColorStop(0, 'rgba(0,0,0,1)');
+              bg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+              bg.addColorStop(1, 'rgba(0,0,0,0)');
+              nightCtx.fillStyle = bg;
+              nightCtx.beginPath();
+              nightCtx.moveTo(carX - 18, r.carY - 32);
+              nightCtx.lineTo(carX - 118, r.carY - 32 - len);
+              nightCtx.lineTo(carX + 118, r.carY - 32 - len);
+              nightCtx.lineTo(carX + 18, r.carY - 32);
+              nightCtx.closePath();
+              nightCtx.fill();
+            }
+
+            nightCtx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(nightMask, 0, 0);
+
+            if (isLightWorking()) {
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              const wg = ctx.createLinearGradient(carX, r.carY - 32, carX, r.carY - 360);
+              wg.addColorStop(0, `rgba(255, 254, 224, ${0.46 * nightAmt})`);
+              wg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+              ctx.fillStyle = wg;
+              ctx.beginPath();
+              ctx.moveTo(carX - 18, r.carY - 32);
+              ctx.lineTo(carX - 108, r.carY - 360);
+              ctx.lineTo(carX + 108, r.carY - 360);
+              ctx.lineTo(carX + 18, r.carY - 32);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          // 고라니 경고 배지 (어둠 위에도 선명하게)
+          state.deers.forEach((d) => drawDeer(d, r, now, true));
+          drawRepairOverlay(carX, r.carY, now);
+
+          state.hornWaves.forEach((hw) => {
+            ctx.save(); ctx.strokeStyle = `rgba(56,189,248,${hw.alpha})`; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(hw.x, hw.y, hw.r, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke(); ctx.restore();
+          });
+          if (state.car.hornTimer > 0.9) {
+            ctx.save(); ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10; ctx.fillText('📢 빵빵!', carX, r.carY - 56); ctx.restore();
+          }
+
+          if (state.flyingPed) drawFlyingPed(state.flyingPed);
+
+          state.dusts.forEach((p) => { ctx.fillStyle = `rgba(203,213,225,${p.alpha})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+          state.smokes.forEach((p) => { ctx.fillStyle = `rgba(30,41,59,${p.alpha})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+          state.sparks.forEach((p) => { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.alpha); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; });
+
+          if (rl > 0.02) {
+            ctx.strokeStyle = `rgba(125,211,252,${0.56 * rl})`; ctx.lineWidth = 1.5; ctx.beginPath();
+            const cnt = Math.floor(state.rainDrops.length * rl);
+            for (let i = 0; i < cnt; i++) {
+              const d = state.rainDrops[i];
+              ctx.moveTo(d.x * w, d.y * h);
+              ctx.lineTo(d.x * w - 4, d.y * h + d.len);
+            }
+            ctx.stroke();
+          }
+
+          state.popups.forEach((fp) => {
+            ctx.save(); ctx.globalAlpha = fp.alpha; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+            ctx.shadowColor = fp.glow; ctx.shadowBlur = 10; ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(2,6,23,0.9)';
+            ctx.strokeText(fp.text, fp.x, fp.y); ctx.fillStyle = fp.color; ctx.fillText(fp.text, fp.x, fp.y); ctx.restore();
+          });
+
+          ctx.restore();
+        }
+
+        // ==================== 이벤트 바인딩 ====================
+        function isTyping() {
+          const a = document.activeElement;
+          return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT');
+        }
+        function togglePanel() {
+          const sp = $('sidePanel');
+          const eb = $('expandBtn');
+          if (!sp) return;
+          const c = sp.classList.toggle('collapsed');
+          if (eb) eb.classList.toggle('hidden', !c);
+          const lbl = c ? '📋 [F] 명제 펼치기' : '📋 [F] 명제 접기';
+          if ($('kbPanel')) $('kbPanel').textContent = c ? 'F 명제 펼치기' : 'F 명제 접기';
+          if ($('collapseBtn')) $('collapseBtn').textContent = lbl;
+          requestAnimationFrame(resizeCanvas);
+          setTimeout(resizeCanvas, 220);
+        }
+        function setMode(m) {
+          state.mode = m;
+          if ($('modeNormalBtn')) $('modeNormalBtn').className = m === 'normal' ? 'seg-btn m-normal' : 'seg-btn';
+          if ($('modeTimeAttackBtn')) $('modeTimeAttackBtn').className = m === 'timeattack' ? 'seg-btn m-ta' : 'seg-btn';
+          if ($('modeDiffBtn')) $('modeDiffBtn').className = m === 'difficulty' ? 'seg-btn m-diff' : 'seg-btn';
+          if ($('modeRankBtn')) $('modeRankBtn').className = m === 'ranking' ? 'seg-btn m-rank' : 'seg-btn';
+          if (state.phase !== 'practice') enterPractice();
+          else updateUI();
+        }
+        function setDiff(d) {
+          state.diff = d;
+          if ($('diffEasyBtn')) $('diffEasyBtn').className = d === 'easy' ? 'seg-btn d-easy' : 'seg-btn';
+          if ($('diffNormalBtn')) $('diffNormalBtn').className = d === 'normal' ? 'seg-btn d-normal' : 'seg-btn';
+          if ($('diffHardBtn')) $('diffHardBtn').className = d === 'hard' ? 'seg-btn d-hard' : 'seg-btn';
+          if (state.phase !== 'practice') enterPractice();
+          else updateUI();
+        }
+
+        document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+        on('modeNormalBtn', 'click', () => setMode('normal'));
+        on('modeTimeAttackBtn', 'click', () => setMode('timeattack'));
+        on('modeDiffBtn', 'click', () => setMode('difficulty'));
+        on('modeRankBtn', 'click', () => setMode('ranking'));
+        on('diffEasyBtn', 'click', () => setDiff('easy'));
+        on('diffNormalBtn', 'click', () => setDiff('normal'));
+        on('diffHardBtn', 'click', () => setDiff('hard'));
+
+        on('startStopBtn', 'click', () => {
+          if (state.phase === 'practice' || state.phase === 'gameover') openCarSelect();
+          else if (state.phase === 'countdown') enterPractice();
+          else if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+        });
+        on('practiceBtn', 'click', enterPractice);
+        on('soundBtn', 'click', () => {
+          soundOn = !soundOn;
+          if ($('soundBtn')) $('soundBtn').textContent = soundOn ? '🔊 사운드' : '🔇 음소거';
+        });
+
+        on('openRankBtn', 'click', () => { renderRankModal(); if ($('rankModal')) $('rankModal').classList.remove('hidden'); });
+        on('closeRankBtn', 'click', () => { if ($('rankModal')) $('rankModal').classList.add('hidden'); });
+        on('clearRankBtn', 'click', () => {
+          const btn = $('clearRankBtn');
+          if (!btn) return;
+          if (btn.dataset.armed === '1') {
+            safeSet(RANK_KEY, '[]');
+            btn.dataset.armed = '0';
+            btn.textContent = '초기화';
+            renderRankModal();
+            renderInlineRanks();
+            showToast('🗑️ 랭킹 기록이 초기화되었습니다.', 'info');
+          } else {
+            btn.dataset.armed = '1';
+            btn.textContent = '정말 삭제?';
+            if (state.clearConfirmTimer) clearTimeout(state.clearConfirmTimer);
+            state.clearConfirmTimer = setTimeout(() => { btn.dataset.armed = '0'; btn.textContent = '초기화'; }, 3000);
+          }
+        });
+
+        document.querySelectorAll('#rankFilterTabs [data-rf]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.rankFilter = b.getAttribute('data-rf') || 'all';
+            document.querySelectorAll('#rankFilterTabs [data-rf]').forEach((x) => x.classList.toggle('active', x === b));
+            renderRankModal();
+          });
+        });
+
+        on('inlineModeTab', 'click', () => {
+          state.inlineRankTab = 'mode';
+          if ($('inlineModeTab')) $('inlineModeTab').classList.add('active');
+          if ($('inlineAllTab')) $('inlineAllTab').classList.remove('active');
+          renderInlineRanks();
+        });
+        on('inlineAllTab', 'click', () => {
+          state.inlineRankTab = 'all';
+          if ($('inlineAllTab')) $('inlineAllTab').classList.add('active');
+          if ($('inlineModeTab')) $('inlineModeTab').classList.remove('active');
+          renderInlineRanks();
+        });
+
+        on('carCancelBtn', 'click', closeCarSelect);
+        on('carConfirmBtn', 'click', startDrive);
+        on('resumeBtn', 'click', togglePause);
+        on('pauseRestartBtn', 'click', openCarSelect);
+        on('pauseEndBtn', 'click', () => finishDrive('manual'));
+
+        on('collapseBtn', 'click', togglePanel);
+        on('expandBtn', 'click', togglePanel);
+        on('kbPanel', 'click', togglePanel);
+        on('resetRoadBtn', 'click', resetRoadOnly);
+
+        document.querySelectorAll('[data-trig]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const type = btn.getAttribute('data-trig');
+            if (type === 'day') { state.clockHours = 12.0; state.env.nightRemain = 0; clearRainNow(); }
+            else if (type === 'dusk') { state.clockHours = 19.0; state.env.nightRemain = 0; clearRainNow(); }
+            else if (type === 'night') startNight();
+            else if (type === 'rain') startRain();
+            else if (type === 'clearRain') clearRainNow();
+            else if (type === 'red') spawnRedLight();
+            else if (type === 'ped') spawnCrosswalk();
+            else if (type === 'obs') spawnObstacle();
+            else if (type === 'deer') spawnDeer();
+            else if (type === 'combo') { startNight(); startRain(); spawnRedLight(); spawnObstacle(); }
+
+            const orig = btn.textContent;
+            btn.textContent = '실행됨 ✓';
+            btn.classList.add('done');
+            setTimeout(() => { btn.textContent = orig; btn.classList.remove('done'); }, 1000);
+          });
+        });
+
+        const bindHold = (id, prop) => {
+          const btn = $(id);
+          if (!btn) return;
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            state.input[prop] = true;
+            try { if (btn.setPointerCapture) btn.setPointerCapture(e.pointerId); } catch (_) {}
+          });
+          const rel = () => { state.input[prop] = false; };
+          btn.addEventListener('pointerup', rel);
+          btn.addEventListener('pointercancel', rel);
+          btn.addEventListener('lostpointercapture', rel);
+        };
+        bindHold('kbAccel', 'accel');
+        bindHold('kbLeft', 'left');
+        bindHold('kbRight', 'right');
+        bindHold('kbBrake', 'brake');
+        bindHold('kbBoost', 'boost');
+        on('kbLight', 'click', toggleLights);
+        on('kbWiper', 'click', toggleWipers);
+        on('kbHorn', 'click', triggerHorn);
+        on('kbRepair', 'click', startRepair);
+
+        window.addEventListener('keydown', (e) => {
+          if (isTyping()) return;
+          const code = e.code || '';
+          const carOpen = $('carSelectModal') && !$('carSelectModal').classList.contains('hidden');
+          const pauseOpen = $('pauseModal') && !$('pauseModal').classList.contains('hidden');
+          const resOpen = $('resultModal') && !$('resultModal').classList.contains('hidden');
+          const rankOpen = $('rankModal') && !$('rankModal').classList.contains('hidden');
+
+          if (rankOpen) {
+            if (code === 'Escape') { e.preventDefault(); $('rankModal').classList.add('hidden'); }
+            return;
+          }
+          if (carOpen) {
+            if (e.repeat || performance.now() - state.modalOpenTime < 120) return;
+            if (code === 'ArrowLeft') {
+              e.preventDefault();
+              state.selectedCarIdx = (state.selectedCarIdx + CAR_PRESETS.length - 1) % CAR_PRESETS.length;
+              playTone(620, 0.05, 'sine', 0.07);
+              renderCarCards();
+            } else if (code === 'ArrowRight') {
+              e.preventDefault();
+              state.selectedCarIdx = (state.selectedCarIdx + 1) % CAR_PRESETS.length;
+              playTone(620, 0.05, 'sine', 0.07);
+              renderCarCards();
+            } else if (code === 'Enter') {
+              e.preventDefault();
+              startDrive();
+            } else if (code === 'Escape') {
+              e.preventDefault();
+              closeCarSelect();
+            }
+            return;
+          }
+          if (pauseOpen) {
+            if (code === 'Backspace' || code === 'Escape') { e.preventDefault(); togglePause(); }
+            return;
+          }
+          if (resOpen) {
+            if (e.repeat || performance.now() - state.modalOpenTime < 120) return;
+            if (code === 'Enter') { e.preventDefault(); openCarSelect(); }
+            else if (code === 'Escape') { e.preventDefault(); enterPractice(); }
+            return;
+          }
+
+          if (code === 'Backspace' && state.phase === 'playing') { e.preventDefault(); togglePause(); return; }
+          if (code === 'Escape') { e.preventDefault(); enterPractice(); return; }
+          if (code === 'Enter') {
+            e.preventDefault();
+            if (state.phase === 'practice' || state.phase === 'gameover') openCarSelect();
+            return;
+          }
+          if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' || code === 'Space') {
+            e.preventDefault();
+          }
+
+          if (code === 'Space' || code === 'KeyS' || code === 'ArrowDown') state.input.brake = true;
+          if (code === 'KeyA' || code === 'ArrowLeft') state.input.left = true;
+          if (code === 'KeyD' || code === 'ArrowRight') state.input.right = true;
+          if (code === 'KeyW' || code === 'ArrowUp') state.input.accel = true;
+          if (code === 'ShiftLeft' || code === 'ShiftRight') state.input.boost = true;
+
+          if (!e.repeat) {
+            if (code === 'KeyQ') toggleLights();
+            if (code === 'KeyE') toggleWipers();
+            if (code === 'KeyR') triggerHorn();
+            if (code === 'KeyF') { e.preventDefault(); togglePanel(); }
+            if (code === 'KeyU') { e.preventDefault(); startRepair(); }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const code = e.code || '';
+          if (code === 'Space' || code === 'KeyS' || code === 'ArrowDown') state.input.brake = false;
+          if (code === 'KeyA' || code === 'ArrowLeft') state.input.left = false;
+          if (code === 'KeyD' || code === 'ArrowRight') state.input.right = false;
+          if (code === 'KeyW' || code === 'ArrowUp') state.input.accel = false;
+          if (code === 'ShiftLeft' || code === 'ShiftRight') state.input.boost = false;
+        });
+
+        on('propForm', 'submit', (e) => {
+          e.preventDefault();
+          const ck = $('condSel') ? $('condSel').value : 'red';
+          const ak = $('actSel') ? $('actSel').value : 'stop';
+          if (state.propositions.some((p) => p.condKey === ck && p.actKey === ak)) {
+            showToast('이미 등록된 명제입니다.', 'info');
+            return;
+          }
+          const p = makeProp(ck, ak);
+          state.propositions.unshift(p);
+          renderProps();
+          showToast(`✅ 새 명제 추가: "${p.title}"`, 'ok');
+        });
+
+        on('retryBtn', 'click', openCarSelect);
+        on('resPracticeBtn', 'click', enterPractice);
+        on('resRankBtn', 'click', () => { renderRankModal(); if ($('rankModal')) $('rankModal').classList.remove('hidden'); });
+        on('saveRankForm', 'submit', (e) => {
+          e.preventDefault();
+          const id = saveRank($('nickInput') ? $('nickInput').value : '익명', state.score, getModeLabel(), state.mode, getRate());
+          state.lastSavedRankId = id;
+          if ($('saveRankForm')) $('saveRankForm').classList.add('hidden');
+          if ($('savedBanner')) $('savedBanner').classList.remove('hidden');
+          if ($('nickInput')) $('nickInput').blur();
+          renderInlineRanks();
+          renderRankModal();
+          playChime();
+        });
+
+        // ==================== 메인 루프 (오류 노출 가드) ====================
+        let last = 0;
+        function loop(ts) {
+          try {
+            if (!last) last = ts;
+            const dt = Math.min(0.05, Math.max(0.001, (ts - last) / 1000));
+            last = ts;
+            update(dt);
+            draw();
+            updateHUD();
+          } catch (err) {
+            console.error(err);
+            showErrToast(err && err.message ? err.message : String(err));
+          }
+          requestAnimationFrame(loop);
+        }
+
+        resizeCanvas();
+        requestAnimationFrame(resizeCanvas);
+        setTimeout(resizeCanvas, 60);
+        initProps();
+        updateUI();
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
